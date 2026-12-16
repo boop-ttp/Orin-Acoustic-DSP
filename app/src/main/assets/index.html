@@ -2446,6 +2446,9 @@
   
 </script>
 
+
+
+<!-- ORIN_S3_SYNC_START -->
 <style>
   body.orin-locked .card,
   body.orin-locked .eq-card,
@@ -2458,50 +2461,61 @@
   }
   #orinHwGate {
     margin: 10px 14px 6px 14px;
-    padding: 12px 14px;
+    padding: 11px 13px;
     border-radius: 14px;
     background: rgba(24, 22, 19, 0.96);
-    border: 1px solid rgba(212, 168, 83, 0.45);
+    border: 1px solid rgba(212, 168, 83, 0.48);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    gap: 8px;
     z-index: 9999;
     position: relative;
   }
-  #orinHwGate .gate-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  #orinHwGate .gate-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: #f3d08a;
-  }
-  #orinHwGate .gate-sub {
-    font-size: 11px;
-    color: #a8a29e;
-  }
-  #orinHwBtn {
+  #orinHwGate .gate-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #orinHwGate .gate-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #orinHwGate .gate-title { font-size: 13px; font-weight: 700; color: #f3d08a; }
+  #orinHwGate .gate-sub { font-size: 11px; color: #a8a29e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #orinHwGate .gate-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .orin-pill-btn {
     background: linear-gradient(135deg, #d4a853, #b58932);
-    color: #141210;
-    border: none;
-    border-radius: 10px;
-    padding: 8px 13px;
-    font-size: 12px;
-    font-weight: 700;
-    white-space: nowrap;
+    color: #141210; border: none; border-radius: 10px;
+    padding: 7px 11px; font-size: 12px; font-weight: 700; white-space: nowrap;
   }
-  #orinHwBtn.connected {
-    background: rgba(255,255,255,0.1);
-    color: #e7e5e4;
-    border: 1px solid rgba(255,255,255,0.2);
+  .orin-pill-btn.secondary { background: rgba(255,255,255,0.09); color: #e7e5e4; border: 1px solid rgba(255,255,255,0.18); }
+  #orinOtaBox {
+    display: none; padding: 9px 11px; border-radius: 10px;
+    background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.4);
+    font-size: 11.5px; color: #dcfce7; align-items: center; justify-content: space-between; gap: 8px;
   }
 </style>
 <script>
 (function() {
   window.ORIN_CONNECTED = false;
+  window.ORIN_HW_STATE = {};
+  let lastBleSendMs = 0, pendingSliderCmd = null, sliderFlushTimer = null;
+
+  function sendThrottledCmd(cmd, immediate) {
+    if (!window.ORIN_CONNECTED || !window.OrinBle) return;
+    const now = Date.now();
+    if (immediate || (now - lastBleSendMs >= 45)) {
+      lastBleSendMs = now;
+      pendingSliderCmd = null;
+      if (sliderFlushTimer) { clearTimeout(sliderFlushTimer); sliderFlushTimer = null; }
+      window.OrinBle.sendBleCommand(cmd);
+    } else {
+      pendingSliderCmd = cmd;
+      if (!sliderFlushTimer) {
+        sliderFlushTimer = setTimeout(function() {
+          sliderFlushTimer = null;
+          if (pendingSliderCmd && window.ORIN_CONNECTED && window.OrinBle) {
+            lastBleSendMs = Date.now();
+            window.OrinBle.sendBleCommand(pendingSliderCmd);
+            pendingSliderCmd = null;
+          }
+        }, 45);
+      }
+    }
+  }
 
   function initOrinHardwareGate() {
     document.body.classList.add('orin-locked');
@@ -2509,52 +2523,62 @@
     const gate = document.createElement('div');
     gate.id = 'orinHwGate';
     gate.innerHTML = `
-      <div class="gate-info">
-        <span class="gate-title" id="orinGateTitle">Khóa chờ phần cứng Orin ESP32-S3</span>
-        <span class="gate-sub" id="orinGateSub">Đã tắt mọi giả lập • Chỉ nhận mạch Orin-Acoustic-DSP</span>
+      <div class="gate-row">
+        <div class="gate-info">
+          <span class="gate-title" id="orinGateTitle">Khóa chờ mạch Orin ESP32-S3</span>
+          <span class="gate-sub" id="orinGateSub">Chỉ đồng bộ phần cứng thật • Đã tắt giả lập</span>
+        </div>
+        <div class="gate-actions">
+          <button id="orinOtaTriggerBtn" class="orin-pill-btn secondary" type="button" style="display:none">OTA</button>
+          <button id="orinHwBtn" class="orin-pill-btn" type="button">Kết nối S3</button>
+        </div>
       </div>
-      <button id="orinHwBtn" type="button">Kết nối mạch</button>
+      <div id="orinOtaBox">
+        <span>Wi-Fi <b>Orin-DSP-OTA</b> (MK: <b>12345678</b>)</span>
+        <a href="http://192.168.4.1" class="orin-pill-btn" style="text-decoration:none">Mở 192.168.4.1</a>
+      </div>
     `;
     const firstBlock = document.body.firstElementChild;
-    if (firstBlock && firstBlock.nextSibling) {
-      document.body.insertBefore(gate, firstBlock.nextSibling);
-    } else {
-      document.body.prepend(gate);
-    }
+    if (firstBlock && firstBlock.nextSibling) document.body.insertBefore(gate, firstBlock.nextSibling);
+    else document.body.prepend(gate);
 
     document.getElementById('orinHwBtn').addEventListener('click', function() {
-      if (window.OrinBle && typeof window.OrinBle.startBleConnect === 'function') {
-        if (window.ORIN_CONNECTED) {
-          window.OrinBle.disconnectBle();
-        } else {
-          window.OrinBle.startBleConnect();
-        }
+      if (window.OrinBle) {
+        if (window.ORIN_CONNECTED) window.OrinBle.disconnectBle();
+        else window.OrinBle.startBleConnect();
+      }
+    });
+
+    document.getElementById('orinOtaTriggerBtn').addEventListener('click', function() {
+      if (window.ORIN_CONNECTED && window.OrinBle) {
+        window.OrinBle.sendBleCommand('OTA_START');
+        const box = document.getElementById('orinOtaBox');
+        if (box) box.style.display = 'flex';
       }
     });
 
     document.addEventListener('input', function(e) {
-      if (!window.ORIN_CONNECTED || !window.OrinBle) return;
       const t = e.target;
-      if (t && t.tagName === 'INPUT') {
-        const key = t.id || t.name || 'val';
-        window.OrinBle.sendBleCommand('SET:' + key + '=' + t.value);
-      }
+      if (t && t.tagName === 'INPUT') sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, false);
+    }, true);
+
+    document.addEventListener('change', function(e) {
+      const t = e.target;
+      if (t && t.tagName === 'INPUT') sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, true);
     }, true);
 
     document.addEventListener('click', function(e) {
       if (!window.ORIN_CONNECTED || !window.OrinBle) return;
       const btn = e.target.closest('button');
-      if (btn && btn.id !== 'orinHwBtn') {
+      if (btn && btn.id !== 'orinHwBtn' && btn.id !== 'orinOtaTriggerBtn') {
         const txt = (btn.id || btn.textContent || '').trim().slice(0, 28);
         if (txt) window.OrinBle.sendBleCommand('CMD:' + txt);
       }
     }, true);
 
     setTimeout(function() {
-      if (window.OrinBle && typeof window.OrinBle.startBleConnect === 'function') {
-        window.OrinBle.startBleConnect();
-      }
-    }, 450);
+      if (window.OrinBle) window.OrinBle.startBleConnect();
+    }, 500);
   }
 
   window.onOrinBleState = function(connected, msg) {
@@ -2562,18 +2586,20 @@
     const title = document.getElementById('orinGateTitle');
     const sub = document.getElementById('orinGateSub');
     const btn = document.getElementById('orinHwBtn');
+    const otaBtn = document.getElementById('orinOtaTriggerBtn');
     const tele = document.getElementById('teleText');
     if (connected) {
       document.body.classList.remove('orin-locked');
-      if (title) title.textContent = 'Đã khóa đồng bộ 1-1 với mạch Orin';
-      if (sub) sub.textContent = msg || 'Kết nối BLE độc quyền đang hoạt động';
-      if (btn) { btn.textContent = 'Ngắt mạch'; btn.classList.add('connected'); }
-      if (tele) tele.textContent = 'BLE 5.0 • Đã kết nối mạch Orin';
+      if (title) title.textContent = 'Đã khóa 1-1: Orin ESP32-S3';
+      if (sub) sub.textContent = msg || 'Đồng bộ DSP thời gian thực đang chạy';
+      if (btn) { btn.textContent = 'Ngắt S3'; btn.classList.add('secondary'); }
+      if (otaBtn) otaBtn.style.display = 'inline-block';
     } else {
       document.body.classList.add('orin-locked');
-      if (title) title.textContent = 'Khóa chờ phần cứng Orin ESP32-S3';
+      if (title) title.textContent = 'Khóa chờ mạch Orin ESP32-S3';
       if (sub) sub.textContent = msg || 'Chưa kết nối mạch Orin-Acoustic-DSP';
-      if (btn) { btn.textContent = 'Kết nối mạch'; btn.classList.remove('connected'); }
+      if (btn) { btn.textContent = 'Kết nối S3'; btn.classList.remove('secondary'); }
+      if (otaBtn) otaBtn.style.display = 'none';
       if (tele) tele.textContent = 'Chưa kết nối mạch • DSP --% • --°C';
     }
   };
@@ -2581,24 +2607,45 @@
   window.onOrinBlePacket = function(line) {
     if (!line) return;
     const tele = document.getElementById('teleText');
-    if (line.startsWith('ORIN_OK') || line.startsWith('TELE:')) {
+    const sub = document.getElementById('orinGateSub');
+    if (line.startsWith('OTA_READY')) {
+      const box = document.getElementById('orinOtaBox');
+      if (box) box.style.display = 'flex';
+      if (sub) sub.textContent = 'Mạch đã bật Wi-Fi Orin-DSP-OTA (192.168.4.1)';
+      return;
+    }
+    if (line.startsWith('ORIN_OK') || line.startsWith('TELE|')) {
       const mLoad = line.match(/LOAD:([0-9.]+)/);
       const mTemp = line.match(/TEMP:([0-9.]+)/);
-      if (tele && (mLoad || mTemp)) {
-        const l = mLoad ? mLoad[1] + '%' : '--%';
-        const t = mTemp ? mTemp[1] + '°C' : '--°C';
-        tele.textContent = 'BLE 5.0 • DSP ' + l + ' • ' + t;
+      const mFmt  = line.match(/FMT:([^|]+)/);
+      const mMute = line.match(/MUTE:([01])/);
+      const mVu   = line.match(/VU:([0-9.]+),([0-9.]+)/);
+      if (mVu) window.ORIN_REAL_VU = { l: parseFloat(mVu[1]), r: parseFloat(mVu[2]) };
+      if (tele) {
+        const fmt  = mFmt ? mFmt[1] : 'BLE 5.0';
+        const load = mLoad ? ('DSP ' + mLoad[1] + '%') : 'DSP --%';
+        const temp = mTemp ? (mTemp[1] + '°C') : '--°C';
+        const mute = (mMute && mMute[1] === '1') ? ' • XSMT MUTE' : '';
+        tele.textContent = fmt + ' • ' + load + ' • ' + temp + mute;
       }
+      return;
+    }
+    if (line.startsWith('STATE|')) {
+      const parts = line.split('|'), st = {};
+      for (let i = 1; i < parts.length; i++) {
+        const kv = parts[i].split(':');
+        if (kv.length === 2) st[kv[0]] = kv[1];
+      }
+      window.ORIN_HW_STATE = st;
+      if (st.EQ) window.ORIN_HW_STATE.eqGains = st.EQ.split(',').map(Number);
+      window.dispatchEvent(new CustomEvent('orin-hw-state', { detail: window.ORIN_HW_STATE }));
     }
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initOrinHardwareGate);
-  } else {
-    initOrinHardwareGate();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initOrinHardwareGate);
+  else initOrinHardwareGate();
 })();
 </script>
-
+<!-- ORIN_S3_SYNC_END -->
 </body>
 </html>
