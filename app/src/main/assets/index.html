@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
@@ -23,38 +22,38 @@
   input { user-select: auto; }
   body {
     margin: 0;
-    padding: 0 0 76px 0;
+    padding: 0 0 84px 0;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 13.5px;
-    line-height: 1.35;
+    font-size: 14px;
+    line-height: 1.4;
   }
 
   /* Thanh khóa kết nối phần cứng 1-1 */
   #orinHwGate {
-    margin: 8px 10px 6px 10px;
-    padding: 9px 11px;
-    border-radius: 12px;
+    margin: 10px 12px 8px 12px;
+    padding: 11px 13px;
+    border-radius: 14px;
     background: var(--card);
     border: 1px solid rgba(212, 168, 83, 0.45);
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 8px;
   }
-  .gate-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .gate-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .gate-info { min-width: 0; flex: 1; }
-  .gate-title { font-size: 13px; font-weight: 700; color: var(--accent); }
-  .gate-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .gate-title { font-size: 13.5px; font-weight: 700; color: var(--accent); }
+  .gate-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
   .gate-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
   .btn {
     background: linear-gradient(135deg, var(--accent), #b58932);
     color: #141210;
     border: none;
-    border-radius: 9px;
-    padding: 7px 11px;
-    font-size: 12px;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 12.5px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -70,15 +69,15 @@
     color: #fecaca;
     border: 1px solid rgba(248, 113, 113, 0.55);
   }
-  .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+  .btn.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
 
   #orinOtaBox {
     display: none;
-    padding: 8px 10px;
-    border-radius: 9px;
+    padding: 9px 11px;
+    border-radius: 10px;
     background: rgba(74, 222, 128, 0.12);
     border: 1px solid rgba(74, 222, 128, 0.35);
-    font-size: 11.5px;
+    font-size: 12px;
     color: #dcfce7;
     align-items: center;
     justify-content: space-between;
@@ -87,40 +86,40 @@
 
   /* Header & Thanh đo OUT L / OUT R toàn chiều ngang */
   .top-header {
-    margin: 0 10px 6px 10px;
-    padding: 10px 11px;
-    border-radius: 12px;
+    margin: 0 12px 8px 12px;
+    padding: 12px 13px;
+    border-radius: 14px;
     background: var(--card);
     border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
   .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .brand-name { font-size: 17.5px; font-weight: 800; letter-spacing: -0.3px; }
-  .brand-meta { font-size: 11px; color: var(--accent); font-weight: 600; }
+  .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-meta { font-size: 11.5px; color: var(--accent); font-weight: 600; margin-top: 1px; }
 
   .tele-strip {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 9px;
-    border-radius: 8px;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 10px;
     background: var(--bg);
     border: 1px solid var(--border);
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted);
   }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
   .dot.on { background: var(--green); box-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
 
-  .vu-stack { display: flex; flex-direction: column; gap: 5px; }
-  .vu-row { display: flex; align-items: center; gap: 8px; }
-  .vu-lbl { width: 38px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.3px; flex-shrink: 0; }
+  .vu-stack { display: flex; flex-direction: column; gap: 7px; }
+  .vu-row { display: flex; align-items: center; gap: 9px; }
+  .vu-lbl { width: 42px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; flex-shrink: 0; }
   .vu-track {
     flex: 1;
-    height: 8px;
-    border-radius: 5px;
+    height: 10px;
+    border-radius: 6px;
     background: var(--bg);
     border: 1px solid var(--border);
     overflow: hidden;
@@ -128,11 +127,11 @@
   .vu-fill {
     height: 100%;
     width: 0%;
-    border-radius: 4px;
+    border-radius: 5px;
     background: linear-gradient(90deg, #22c55e 0%, #84cc16 62%, #eab308 82%, #ef4444 96%);
     transition: width 0.08s linear;
   }
-  .vu-db { width: 50px; text-align: right; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--muted); flex-shrink: 0; }
+  .vu-db { width: 54px; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); flex-shrink: 0; }
 
   /* Khóa điều khiển khi chưa nối mạch thật */
   body.orin-locked .lockable {
@@ -142,89 +141,90 @@
   }
 
   /* Tab Pages */
-  .page { display: none; padding: 0 10px; flex-direction: column; gap: 7px; }
+  .page { display: none; padding: 0 12px; flex-direction: column; gap: 10px; }
   .page.active { display: flex; }
 
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 9px 10px;
+    border-radius: 14px;
+    padding: 12px;
   }
   .card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 7px;
+    margin-bottom: 10px;
   }
-  .card-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .card-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
   .badge {
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 700;
     color: var(--accent);
     background: var(--accent-soft);
-    padding: 3px 8px;
-    border-radius: 7px;
+    padding: 4px 9px;
+    border-radius: 8px;
     white-space: nowrap;
   }
 
   /* Biểu đồ PEQ chỉ xem & bấm định vị */
   #peqSvg {
     width: 100%;
-    height: 132px;
+    height: 156px;
     display: block;
     background: var(--bg);
-    border-radius: 9px;
+    border-radius: 11px;
     border: 1px solid var(--border);
     cursor: pointer;
   }
 
-  /* Khối 30 ô vuông bo tròn nhỏ gọn sát khít (6 cột x 5 hàng, không khoảng trống thừa) */
+  /* Khối 30 ô vuông bo tròn nhỏ gọn (5 cột x 6 hàng) */
   .eq-grid {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 3px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
   }
   .eq-tile {
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 4px 1px;
+    border-radius: 10px;
+    padding: 7px 2px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1px;
+    gap: 2px;
     cursor: pointer;
-    min-width: 0;
+    transition: border-color 0.12s, background 0.12s;
   }
-  .eq-tile.boost { background: rgba(212, 168, 83, 0.09); border-color: rgba(212, 168, 83, 0.3); }
-  .eq-tile.cut { background: rgba(56, 189, 248, 0.09); border-color: rgba(56, 189, 248, 0.3); }
+  .eq-tile.boost { background: rgba(212, 168, 83, 0.08); border-color: rgba(212, 168, 83, 0.28); }
+  .eq-tile.cut { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.28); }
   .eq-tile.selected {
     border: 1.5px solid var(--accent);
-    background: rgba(212, 168, 83, 0.22);
+    background: rgba(212, 168, 83, 0.18);
+    box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.25);
   }
-  .eq-f { font-size: 9.5px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; line-height: 1.15; }
-  .eq-g { font-size: 9.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .eq-f { font-size: 11px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+  .eq-g { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
   .eq-tile.boost .eq-g { color: var(--accent); }
   .eq-tile.cut .eq-g { color: var(--blue); }
 
   /* Thanh tinh chỉnh thông số */
-  .ctrl-group { display: flex; flex-direction: column; gap: 9px; }
-  .ctrl-item { display: flex; flex-direction: column; gap: 4px; }
-  .ctrl-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+  .ctrl-group { display: flex; flex-direction: column; gap: 11px; }
+  .ctrl-item { display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-top { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
   .ctrl-lbl { color: var(--muted); font-weight: 600; }
   .ctrl-val { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
-  .slider-row { display: flex; align-items: center; gap: 7px; }
+  .slider-row { display: flex; align-items: center; gap: 8px; }
   .step-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
     border: 1px solid var(--border);
     background: var(--card-2);
     color: var(--text);
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     flex-shrink: 0;
   }
@@ -232,26 +232,26 @@
   input[type="range"] {
     flex: 1;
     accent-color: var(--accent);
-    height: 5px;
+    height: 6px;
     margin: 0;
   }
   .num-inp {
-    width: 66px;
+    width: 72px;
     background: var(--bg);
     border: 1px solid rgba(212, 168, 83, 0.45);
     color: var(--accent);
-    border-radius: 7px;
-    padding: 4px 7px;
-    font-size: 12.5px;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 13px;
     font-weight: 700;
     text-align: right;
   }
 
   /* Màu chủ đạo & Nhật ký thật */
-  .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
   .theme-btn {
-    padding: 8px 6px;
-    border-radius: 9px;
+    padding: 9px 6px;
+    border-radius: 10px;
     background: var(--bg);
     border: 1px solid var(--border);
     color: var(--text);
@@ -263,13 +263,13 @@
     gap: 6px;
   }
   .theme-btn.active { border-color: var(--accent); background: var(--accent-soft); }
-  .swatch { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
   .log-box {
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 8px 9px;
+    border-radius: 10px;
+    padding: 9px 10px;
     max-height: 150px;
     overflow-y: auto;
     font-family: ui-monospace, monospace;
@@ -284,16 +284,16 @@
   .info-block {
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 9px 10px;
+    border-radius: 11px;
+    padding: 11px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
   }
-  .info-h { font-size: 12.5px; font-weight: 700; color: var(--accent); }
-  .info-p { font-size: 12px; color: #d6d3d1; margin: 0; line-height: 1.45; }
-  .spec-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-  .spec-table td { padding: 5px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .info-h { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .info-p { font-size: 12.5px; color: #d6d3d1; margin: 0; line-height: 1.5; }
+  .spec-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .spec-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
   .spec-table td:first-child { color: var(--muted); width: 38%; font-weight: 600; }
   .spec-table tr:last-child td { border-bottom: none; }
 
@@ -303,7 +303,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 60px;
+    height: 64px;
     background: rgba(20, 18, 15, 0.97);
     border-top: 1px solid var(--border);
     display: grid;
@@ -318,13 +318,13 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    font-size: 10.5px;
+    gap: 3px;
+    font-size: 11px;
     font-weight: 600;
     padding: 4px 0;
   }
   .nav-item.active { color: var(--accent); }
-  .nav-item svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+  .nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; }
 </style>
 </head>
 <body class="orin-locked">
@@ -382,11 +382,11 @@
         <span class="card-title">Đáp tuyến 30-Band PEQ</span>
         <span class="badge" id="chartBandBadge">Băng #5 • 58Hz • 0.0 dB</span>
       </div>
-      <svg id="peqSvg" viewBox="0 0 360 132" preserveAspectRatio="none"></svg>
+      <svg id="peqSvg" viewBox="0 0 360 156" preserveAspectRatio="none"></svg>
     </div>
 
     <div class="card lockable">
-      <div class="card-head" style="margin-bottom:6px">
+      <div class="card-head" style="margin-bottom:8px">
         <span class="card-title">30 Băng tần</span>
         <button id="btnResetAllEq" class="btn ghost sm" type="button">Phẳng tất cả</button>
       </div>
@@ -444,15 +444,15 @@
       <div class="card-head">
         <span class="card-title">Đáp tuyến Cắt bass (HPF)</span>
         <div style="display:flex;align-items:center;gap:5px">
-          <span style="font-size:11px;color:var(--muted)">Tối đa:</span>
+          <span style="font-size:11.5px;color:var(--muted)">Tối đa:</span>
           <input id="inpHpfMax" class="num-inp" type="number" min="20" max="2000" value="250">
-          <span style="font-size:11px;color:var(--muted)">Hz</span>
+          <span style="font-size:11.5px;color:var(--muted)">Hz</span>
         </div>
       </div>
-      <svg id="hpfSvg" viewBox="0 0 320 106" style="width:100%;height:106px;background:var(--bg);border-radius:9px;border:1px solid var(--border)">
+      <svg id="hpfSvg" viewBox="0 0 320 112" style="width:100%;height:112px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
         <line x1="0" y1="14" x2="320" y2="14" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
-        <line x1="0" y1="53" x2="320" y2="53" stroke="rgba(255,255,255,0.06)"/>
-        <line x1="0" y1="92" x2="320" y2="92" stroke="rgba(255,255,255,0.06)"/>
+        <line x1="0" y1="56" x2="320" y2="56" stroke="rgba(255,255,255,0.06)"/>
+        <line x1="0" y1="98" x2="320" y2="98" stroke="rgba(255,255,255,0.06)"/>
         <path id="hpfPathR" fill="none" stroke="#4ade80" stroke-width="2.2"/>
         <path id="hpfPathL" fill="none" stroke="#d4a853" stroke-width="2.2"/>
       </svg>
@@ -463,7 +463,7 @@
         <span class="card-title" style="color:var(--accent)">Kênh L (Trái)</span>
         <div style="display:flex;align-items:center;gap:5px">
           <input id="numHpfL" class="num-inp" type="number" min="0" max="2000" value="0">
-          <span style="font-size:11.5px;color:var(--muted)">Hz</span>
+          <span style="font-size:12px;color:var(--muted)">Hz</span>
         </div>
       </div>
       <div class="slider-row">
@@ -478,7 +478,7 @@
         <span class="card-title" style="color:var(--green)">Kênh R (Phải)</span>
         <div style="display:flex;align-items:center;gap:5px">
           <input id="numHpfR" class="num-inp" type="number" min="0" max="2000" value="0">
-          <span style="font-size:11.5px;color:var(--muted)">Hz</span>
+          <span style="font-size:12px;color:var(--muted)">Hz</span>
         </div>
       </div>
       <div class="slider-row">
@@ -539,7 +539,7 @@
   <!-- TAB 4: HỆ THỐNG -->
   <div class="page" id="page-sys">
     <div class="card">
-      <div class="card-head" style="margin-bottom:7px">
+      <div class="card-head" style="margin-bottom:8px">
         <span class="card-title">Tông màu giao diện</span>
       </div>
       <div class="theme-grid">
@@ -550,14 +550,14 @@
     </div>
 
     <div class="card lockable">
-      <div class="card-head" style="margin-bottom:7px">
+      <div class="card-head" style="margin-bottom:8px">
         <span class="card-title">Cập nhật Firmware OTA</span>
       </div>
       <button id="btnStartOta" class="btn" style="width:100%" type="button">Bật Wi-Fi nạp Firmware DSP (.bin)</button>
     </div>
 
     <div class="card">
-      <div class="card-head" style="margin-bottom:7px">
+      <div class="card-head" style="margin-bottom:8px">
         <span class="card-title">Nhật ký kết nối thực tế</span>
         <button id="btnClearLog" class="btn ghost sm" type="button">Xóa</button>
       </div>
@@ -565,10 +565,10 @@
     </div>
   </div>
 
-  <!-- TAB 5: THÔNG TIN -->
+  <!-- TAB 5: THÔNG TIN (GOM TOÀN BỘ CHÚ THÍCH, GIẢI THÍCH CHỨC NĂNG & CẤU HÌNH PHẦN CỨNG) -->
   <div class="page" id="page-info">
     <div class="card">
-      <div class="card-head" style="margin-bottom:7px">
+      <div class="card-head" style="margin-bottom:8px">
         <span class="card-title">Kiến trúc & Cấu hình phần cứng</span>
       </div>
       <div class="ctrl-group">
@@ -594,7 +594,7 @@
     </div>
 
     <div class="card">
-      <div class="card-head" style="margin-bottom:7px">
+      <div class="card-head" style="margin-bottom:8px">
         <span class="card-title">Giải thích chức năng điều khiển</span>
       </div>
       <div class="ctrl-group">
@@ -708,7 +708,7 @@
     return (v > 0 ? '+' : '') + v.toFixed(1);
   }
 
-  /* 1. Dựng khối 30 ô vuông bo tròn siêu gọn 6x5 */
+  /* 1. Dựng khối 30 ô vuông bo tròn */
   const eqGrid = document.getElementById('eqGrid');
   function buildEqGrid() {
     eqGrid.innerHTML = '';
@@ -745,7 +745,7 @@
     return Math.pow(10, minL + ratio * (maxL - minL));
   }
   function gainToY(g, h) {
-    const pad = 14;
+    const pad = 16;
     const clamped = Math.max(-15, Math.min(15, g));
     return pad + ((15 - clamped) / 30) * (h - pad * 2);
   }
@@ -763,7 +763,7 @@
   }
 
   function renderPeqChart() {
-    const w = 360, h = 132;
+    const w = 360, h = 156;
     const y0 = gainToY(0, h);
     let gridLines = `
       <line x1="0" y1="${gainToY(12, h)}" x2="${w}" y2="${gainToY(12, h)}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3"/>
@@ -775,14 +775,14 @@
 
     [30, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach(f => {
       const x = freqToX(f, w).toFixed(1);
-      gridLines += `<line x1="${x}" y1="6" x2="${x}" y2="${h - 16}" stroke="rgba(255,255,255,0.04)"/>`;
+      gridLines += `<line x1="${x}" y1="8" x2="${x}" y2="${h - 18}" stroke="rgba(255,255,255,0.04)"/>`;
     });
 
     const labels = [
       { f: 25, t: '25' }, { f: 60, t: '60' }, { f: 125, t: '125' },
       { f: 250, t: '250' }, { f: 500, t: '500' }, { f: 1000, t: '1k' },
       { f: 2500, t: '2.5k' }, { f: 5000, t: '5k' }, { f: 10000, t: '10k' }, { f: 18000, t: '20k' }
-    ].map(it => `<text x="${freqToX(it.f, w).toFixed(1)}" y="${h - 4}" fill="#78716c" font-size="8.5" text-anchor="middle">${it.t}</text>`).join('');
+    ].map(it => `<text x="${freqToX(it.f, w).toFixed(1)}" y="${h - 5}" fill="#78716c" font-size="9" text-anchor="middle">${it.t}</text>`).join('');
 
     let pathD = '';
     for (let i = 0; i <= 120; i++) {
@@ -794,24 +794,25 @@
 
     const sel = bands[selectedBand];
     const selX = freqToX(sel.freq, w).toFixed(1);
+    const selY = gainToY(sel.gain, h).toFixed(1);
 
     let dots = '';
     bands.forEach((b, idx) => {
       const cx = freqToX(b.freq, w).toFixed(1);
       const cy = gainToY(b.gain, h).toFixed(1);
       if (idx === selectedBand) {
-        dots += `<circle cx="${cx}" cy="${cy}" r="7" fill="rgba(212,168,83,0.25)" stroke="#d4a853" stroke-width="1.5"/>`;
-        dots += `<circle cx="${cx}" cy="${cy}" r="3.4" fill="#d4a853"/>`;
+        dots += `<circle cx="${cx}" cy="${cy}" r="7.5" fill="rgba(212,168,83,0.25)" stroke="#d4a853" stroke-width="1.5"/>`;
+        dots += `<circle cx="${cx}" cy="${cy}" r="3.6" fill="#d4a853"/>`;
       } else {
         const col = b.gain > 0.05 ? '#d4a853' : (b.gain < -0.05 ? '#38bdf8' : '#78716c');
-        dots += `<circle cx="${cx}" cy="${cy}" r="2.2" fill="${col}"/>`;
+        dots += `<circle cx="${cx}" cy="${cy}" r="2.3" fill="${col}"/>`;
       }
     });
 
     peqSvg.innerHTML = `
       ${gridLines}
-      <line x1="${selX}" y1="6" x2="${selX}" y2="${h - 16}" stroke="rgba(212,168,83,0.5)" stroke-width="1.2" stroke-dasharray="3,2"/>
-      <path d="${pathD}" fill="none" stroke="#d4a853" stroke-width="2.1"/>
+      <line x1="${selX}" y1="8" x2="${selX}" y2="${h - 18}" stroke="rgba(212,168,83,0.5)" stroke-width="1.2" stroke-dasharray="3,2"/>
+      <path d="${pathD}" fill="none" stroke="#d4a853" stroke-width="2.2"/>
       ${dots}
       ${labels}
     `;
@@ -923,7 +924,7 @@
 
   /* 3. Cắt bass từng kênh 0 Hz - tùy chọn */
   function drawHpfChart() {
-    const w = 320, h = 106, fMin = 10, fMax = Math.max(1000, hpfMax * 2.5);
+    const w = 320, h = 112, fMin = 10, fMax = Math.max(1000, hpfMax * 2.5);
     function pathFor(fc) {
       let d = '';
       for (let i = 0; i <= 64; i++) {
@@ -1190,4 +1191,4 @@
 })();
 </script>
 </body>
-</html>
+</html>'''
