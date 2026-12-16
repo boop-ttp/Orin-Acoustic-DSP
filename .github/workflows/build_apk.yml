@@ -1,33 +1,1196 @@
-name: Build Orin Acoustic APK
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+clean_html = r'''<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Orin Acoustic DSP</title>
+<style>
+  :root {
+    --bg: #11100e;
+    --card: #1a1815;
+    --card-2: #221f1b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f5f5f4;
+    --muted: #a8a29e;
+    --dim: #78716c;
+    --accent: #d4a853;
+    --accent-soft: rgba(212, 168, 83, 0.16);
+    --green: #4ade80;
+    --blue: #38bdf8;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  input { user-select: auto; }
+  body {
+    margin: 0;
+    padding: 0 0 84px 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+  }
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+  /* Thanh khóa kết nối phần cứng 1-1 */
+  #orinHwGate {
+    margin: 10px 12px 8px 12px;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid rgba(212, 168, 83, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .gate-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .gate-info { min-width: 0; flex: 1; }
+  .gate-title { font-size: 13.5px; font-weight: 700; color: var(--accent); }
+  .gate-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .gate-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
+  .btn {
+    background: linear-gradient(135deg, var(--accent), #b58932);
+    color: #141210;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.ghost {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.active-bypass {
+    background: rgba(248, 113, 113, 0.2);
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.55);
+  }
+  .btn.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
 
-      - name: Setup Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
+  #orinOtaBox {
+    display: none;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    font-size: 12px;
+    color: #dcfce7;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+  /* Header & Thanh đo OUT L / OUT R toàn chiều ngang */
+  .top-header {
+    margin: 0 12px 8px 12px;
+    padding: 12px 13px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-meta { font-size: 11.5px; color: var(--accent); font-weight: 600; margin-top: 1px; }
 
-      - name: Upload OrinAcoustic APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: OrinAcoustic-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+  .tele-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
+
+  .vu-stack { display: flex; flex-direction: column; gap: 7px; }
+  .vu-row { display: flex; align-items: center; gap: 9px; }
+  .vu-lbl { width: 42px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; flex-shrink: 0; }
+  .vu-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .vu-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #22c55e 0%, #84cc16 62%, #eab308 82%, #ef4444 96%);
+    transition: width 0.08s linear;
+  }
+  .vu-db { width: 54px; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); flex-shrink: 0; }
+
+  /* Khóa điều khiển khi chưa nối mạch thật */
+  body.orin-locked .lockable {
+    pointer-events: none;
+    opacity: 0.36;
+    filter: grayscale(0.5);
+  }
+
+  /* Tab Pages */
+  .page { display: none; padding: 0 12px; flex-direction: column; gap: 10px; }
+  .page.active { display: flex; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+  .badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 9px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* Biểu đồ PEQ chỉ xem & bấm định vị */
+  #peqSvg {
+    width: 100%;
+    height: 156px;
+    display: block;
+    background: var(--bg);
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  /* Khối 30 ô vuông bo tròn nhỏ gọn (5 cột x 6 hàng) */
+  .eq-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .eq-tile {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .eq-tile.boost { background: rgba(212, 168, 83, 0.08); border-color: rgba(212, 168, 83, 0.28); }
+  .eq-tile.cut { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.28); }
+  .eq-tile.selected {
+    border: 1.5px solid var(--accent);
+    background: rgba(212, 168, 83, 0.18);
+    box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.25);
+  }
+  .eq-f { font-size: 11px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+  .eq-g { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .eq-tile.boost .eq-g { color: var(--accent); }
+  .eq-tile.cut .eq-g { color: var(--blue); }
+
+  /* Thanh tinh chỉnh thông số */
+  .ctrl-group { display: flex; flex-direction: column; gap: 11px; }
+  .ctrl-item { display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-top { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+  .ctrl-lbl { color: var(--muted); font-weight: 600; }
+  .ctrl-val { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .slider-row { display: flex; align-items: center; gap: 8px; }
+  .step-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-btn:active { background: rgba(255,255,255,0.14); }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 6px;
+    margin: 0;
+  }
+  .num-inp {
+    width: 72px;
+    background: var(--bg);
+    border: 1px solid rgba(212, 168, 83, 0.45);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  /* Màu chủ đạo & Nhật ký thật */
+  .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .theme-btn {
+    padding: 9px 6px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .theme-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    max-height: 150px;
+    overflow-y: auto;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  /* Mục Thông tin */
+  .info-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .info-h { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .info-p { font-size: 12.5px; color: #d6d3d1; margin: 0; line-height: 1.5; }
+  .spec-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .spec-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .spec-table td:first-child { color: var(--muted); width: 38%; font-weight: 600; }
+  .spec-table tr:last-child td { border-bottom: none; }
+
+  /* Thanh điều hướng dưới cùng */
+  .nav-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    background: rgba(20, 18, 15, 0.97);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 9000;
+  }
+  .nav-item {
+    background: none;
+    border: none;
+    color: var(--dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 0;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; }
+</style>
+</head>
+<body class="orin-locked">
+
+  <!-- Thanh kết nối BLE 1-1 -->
+  <div id="orinHwGate">
+    <div class="gate-row">
+      <div class="gate-info">
+        <div class="gate-title" id="orinGateTitle">Khóa chờ mạch Orin ESP32-S3</div>
+        <div class="gate-sub" id="orinGateSub">Chưa kết nối phần cứng</div>
+      </div>
+      <div class="gate-actions">
+        <button id="orinHwBtn" class="btn" type="button">Kết nối S3</button>
+      </div>
+    </div>
+    <div id="orinOtaBox">
+      <span>Wi-Fi <b>Orin-DSP-OTA</b> (MK: <b>12345678</b>)</span>
+      <a href="http://192.168.4.1" class="btn sm" style="text-decoration:none">Mở 192.168.4.1</a>
+    </div>
+  </div>
+
+  <!-- Header & Thanh đo OUT L / OUT R trực quan -->
+  <div class="top-header">
+    <div class="brand-row">
+      <div>
+        <div class="brand-name">Orin Acoustic</div>
+        <div class="brand-meta" id="audioFmtMeta">ESP32-S3 DSP • DAC PCM5102</div>
+      </div>
+      <button id="btnBypass" class="btn ghost lockable" type="button">Bypass</button>
+    </div>
+
+    <div class="tele-strip">
+      <span class="dot" id="connDot"></span>
+      <span id="teleText">Chưa kết nối mạch • DSP --% • --°C</span>
+    </div>
+
+    <div class="vu-stack">
+      <div class="vu-row">
+        <span class="vu-lbl" style="color:var(--accent)">OUT L</span>
+        <div class="vu-track"><div class="vu-fill" id="vuFillL"></div></div>
+        <span class="vu-db" id="vuDbL">-∞ dB</span>
+      </div>
+      <div class="vu-row">
+        <span class="vu-lbl" style="color:var(--green)">OUT R</span>
+        <div class="vu-track"><div class="vu-fill" id="vuFillR"></div></div>
+        <span class="vu-db" id="vuDbR">-∞ dB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: ÂM SẮC (30-BAND PEQ) -->
+  <div class="page active" id="page-eq">
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title">Đáp tuyến 30-Band PEQ</span>
+        <span class="badge" id="chartBandBadge">Băng #5 • 58Hz • 0.0 dB</span>
+      </div>
+      <svg id="peqSvg" viewBox="0 0 360 156" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">30 Băng tần</span>
+        <button id="btnResetAllEq" class="btn ghost sm" type="button">Phẳng tất cả</button>
+      </div>
+      <div class="eq-grid" id="eqGrid"></div>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title" id="editorTitle">Chỉnh Băng #5</span>
+        <button id="btnResetBand" class="btn ghost sm" type="button">Đặt lại băng</button>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Độ lợi (Gain)</span>
+            <span class="ctrl-val" id="valGain">0.0 dB</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decGain">−</button>
+            <input type="range" id="rngGain" min="-15" max="15" step="0.1" value="0">
+            <button type="button" class="step-btn" id="incGain">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Tần số (Freq)</span>
+            <span class="ctrl-val" id="valFreq">58 Hz</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decFreq">−</button>
+            <input type="range" id="rngFreq" min="0" max="1000" step="1" value="150">
+            <button type="button" class="step-btn" id="incFreq">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Độ rộng (Q)</span>
+            <span class="ctrl-val" id="valQ">1.41</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decQ">−</button>
+            <input type="range" id="rngQ" min="0.3" max="12.0" step="0.05" value="1.41">
+            <button type="button" class="step-btn" id="incQ">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CẮT BASS TỪNG KÊNH (0 Hz - TÙY CHỌN) -->
+  <div class="page" id="page-hpf">
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title">Đáp tuyến Cắt bass (HPF)</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <span style="font-size:11.5px;color:var(--muted)">Tối đa:</span>
+          <input id="inpHpfMax" class="num-inp" type="number" min="20" max="2000" value="250">
+          <span style="font-size:11.5px;color:var(--muted)">Hz</span>
+        </div>
+      </div>
+      <svg id="hpfSvg" viewBox="0 0 320 112" style="width:100%;height:112px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
+        <line x1="0" y1="14" x2="320" y2="14" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
+        <line x1="0" y1="56" x2="320" y2="56" stroke="rgba(255,255,255,0.06)"/>
+        <line x1="0" y1="98" x2="320" y2="98" stroke="rgba(255,255,255,0.06)"/>
+        <path id="hpfPathR" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+        <path id="hpfPathL" fill="none" stroke="#d4a853" stroke-width="2.2"/>
+      </svg>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title" style="color:var(--accent)">Kênh L (Trái)</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <input id="numHpfL" class="num-inp" type="number" min="0" max="2000" value="0">
+          <span style="font-size:12px;color:var(--muted)">Hz</span>
+        </div>
+      </div>
+      <div class="slider-row">
+        <button type="button" class="step-btn" id="decHpfL">−</button>
+        <input type="range" id="rngHpfL" min="0" max="250" step="1" value="0">
+        <button type="button" class="step-btn" id="incHpfL">+</button>
+      </div>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title" style="color:var(--green)">Kênh R (Phải)</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <input id="numHpfR" class="num-inp" type="number" min="0" max="2000" value="0">
+          <span style="font-size:12px;color:var(--muted)">Hz</span>
+        </div>
+      </div>
+      <div class="slider-row">
+        <button type="button" class="step-btn" id="decHpfR">−</button>
+        <input type="range" id="rngHpfR" min="0" max="250" step="1" value="0">
+        <button type="button" class="step-btn" id="incHpfR">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: HIỆU ỨNG KHÔNG GIAN & ĐỘNG LỰC -->
+  <div class="page" id="page-fx">
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title">Không gian & Động lực</span>
+        <button id="btnResetFx" class="btn ghost sm" type="button">Mặc định</button>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Mở rộng Stereo</span>
+            <span class="ctrl-val" id="valWidth">100%</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decWidth">−</button>
+            <input type="range" id="rngWidth" min="0" max="160" step="2" value="100">
+            <button type="button" class="step-btn" id="incWidth">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Trầm động (Dynamic Bass)</span>
+            <span class="ctrl-val" id="valBass">0%</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decBass">−</button>
+            <input type="range" id="rngBass" min="0" max="100" step="2" value="0">
+            <button type="button" class="step-btn" id="incBass">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Độ nảy chi tiết (Transient)</span>
+            <span class="ctrl-val" id="valTrans">0%</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decTrans">−</button>
+            <input type="range" id="rngTrans" min="0" max="100" step="2" value="0">
+            <button type="button" class="step-btn" id="incTrans">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: HỆ THỐNG -->
+  <div class="page" id="page-sys">
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Tông màu giao diện</span>
+      </div>
+      <div class="theme-grid">
+        <button type="button" class="theme-btn active" data-accent="#d4a853"><span class="swatch" style="background:#d4a853"></span>Hổ phách</button>
+        <button type="button" class="theme-btn" data-accent="#38bdf8"><span class="swatch" style="background:#38bdf8"></span>Xanh băng</button>
+        <button type="button" class="theme-btn" data-accent="#4ade80"><span class="swatch" style="background:#4ade80"></span>Ngọc lục</button>
+      </div>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Cập nhật Firmware OTA</span>
+      </div>
+      <button id="btnStartOta" class="btn" style="width:100%" type="button">Bật Wi-Fi nạp Firmware DSP (.bin)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Nhật ký kết nối thực tế</span>
+        <button id="btnClearLog" class="btn ghost sm" type="button">Xóa</button>
+      </div>
+      <div class="log-box" id="realLogBox"></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: THÔNG TIN (GOM TOÀN BỘ CHÚ THÍCH, GIẢI THÍCH CHỨC NĂNG & CẤU HÌNH PHẦN CỨNG) -->
+  <div class="page" id="page-info">
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Kiến trúc & Cấu hình phần cứng</span>
+      </div>
+      <div class="ctrl-group">
+        <div class="info-block">
+          <div class="info-h">1. ESP32 Bluetooth (Thu âm thanh không dây)</div>
+          <p class="info-p">Nhận luồng nhạc không dây chất lượng cao (LDAC / AAC / SBC) từ điện thoại, xuất tín hiệu âm thanh số I2S sang bo DSP và đồng bộ tần số lấy mẫu (44.1kHz – 96kHz) qua giao tiếp UART.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">2. ESP32-S3 16MB Flash (Bộ xử lý DSP trung tâm)</div>
+          <p class="info-p">Vi điều khiển lõi kép 240 MHz xử lý toàn bộ thuật toán âm thanh 32-bit dấu phẩy động (Floating-Point) thời gian thực trên nhân riêng (Core 1), lưu cấu hình vĩnh viễn vào bộ nhớ NVS Flash và kết nối BLE 5.0 1-1 với ứng dụng.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">3. DAC PCM5102 (Giải mã Analog Hi-Fi)</div>
+          <p class="info-p">Chuyển đổi tín hiệu số I2S 32-bit sau xử lý DSP thành tín hiệu Analog sạch nhiễu ra ampli/loa. Chân <b>XSMT</b> (GPIO 20) tự động ngắt tiếng êm khi dừng nhạc hoặc chuyển tần số để chống tiếng bụp loa.</p>
+        </div>
+        <table class="spec-table">
+          <tr><td>I2S Đầu vào (Slave)</td><td>BCK: GPIO 4 • LRCK: GPIO 5 • DIN: GPIO 6</td></tr>
+          <tr><td>I2S Xuất DAC (Master)</td><td>BCK: GPIO 15 • LRCK: GPIO 16 • DIN: GPIO 17</td></tr>
+          <tr><td>Điều khiển DAC & UART</td><td>XSMT Mute: GPIO 20 • UART Sync: GPIO 18/19</td></tr>
+          <tr><td>Nạp Firmware không dây</td><td>Giữ nút BOOT 3s hoặc bấm OTA → Wi-Fi Orin-DSP-OTA</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Giải thích chức năng điều khiển</span>
+      </div>
+      <div class="ctrl-group">
+        <div class="info-block">
+          <div class="info-h">30-Band PEQ (Âm sắc tham số)</div>
+          <p class="info-p">Gồm 30 bộ lọc Biquad nối tiếp phủ kín dải 20 Hz – 20 kHz. Chạm vào biểu đồ để xác định vị trí thanh tần số tương ứng, sau đó bấm vào ô vuông bo tròn bên dưới để tinh chỉnh <b>Độ lợi (±15 dB)</b>, <b>Tần số trung tâm (Hz)</b> và <b>Độ rộng dải tác động (Q)</b>.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">Cắt bass từng kênh (HPF L / R)</div>
+          <p class="info-p">Bộ lọc thông cao Butterworth 12 dB/oct chỉnh độc lập cho từng kênh trái/phải từ <b>0 Hz (Tắt hoàn toàn)</b> đến giới hạn tần số tối đa tùy chọn. Dùng để cắt bỏ dải siêu trầm vượt quá khả năng chịu đựng của loa toàn dải hoặc loa vệ tinh.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">Không gian & Động lực</div>
+          <p class="info-p"><b>Mở rộng Stereo:</b> Điều chỉnh độ rộng trường âm hai kênh (100% là nguyên bản). <b>Trầm động (Dynamic Bass):</b> Tự bù dải trầm khi nghe âm lượng nhỏ và giảm dần khi lên cao để tránh vỡ tiếng. <b>Độ nảy (Transient):</b> Tăng độ sắc nét tiếng gõ và chi tiết nhạc cụ.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">Bypass & Đồng bộ 1-1</div>
+          <p class="info-p"><b>Bypass</b> cho tín hiệu đi thẳng từ đầu vào ra DAC không qua bộ lọc để đối chiếu trực tiếp với âm thanh gốc. Mọi thay đổi trên ứng dụng đều được ghi trực tiếp xuống chip ESP32-S3 theo thời gian thực.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thanh điều hướng 5 mục -->
+  <nav class="nav-bar">
+    <button type="button" class="nav-item active" data-tab="page-eq">
+      <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
+      <span>Âm sắc</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-hpf">
+      <svg viewBox="0 0 24 24"><path d="M3 19L9 7h12"/></svg>
+      <span>Cắt bass</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-fx">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Hiệu ứng</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-sys">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span>Hệ thống</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-info">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.8" fill="currentColor"/></svg>
+      <span>Thông tin</span>
+    </button>
+  </nav>
+
+<script>
+(function() {
+  const DEFAULT_FREQS = [
+    25, 31.5, 40, 50, 58, 80, 100, 125, 160, 200,
+    250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000,
+    2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000
+  ];
+
+  window.ORIN_CONNECTED = false;
+  window.ORIN_REAL_VU = { l: 0, r: 0 };
+
+  const bands = DEFAULT_FREQS.map(f => ({ freq: f, gain: 0.0, q: 1.41 }));
+  let selectedBand = 4;
+  let trueBypass = false;
+  let hpfL = 0, hpfR = 0, hpfMax = Number(localStorage.getItem('orin_hpf_max') || 250);
+  if (hpfMax < 20 || hpfMax > 2000) hpfMax = 250;
+  let widthPct = 100, bassPct = 0, transPct = 0;
+
+  let lastSendMs = 0, pendingCmd = null, flushTimer = null;
+
+  function sendBle(cmd, immediate) {
+    if (!window.ORIN_CONNECTED || !window.OrinBle) return;
+    const now = Date.now();
+    if (immediate || now - lastSendMs >= 40) {
+      lastSendMs = now;
+      pendingCmd = null;
+      if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+      window.OrinBle.sendBleCommand(cmd);
+    } else {
+      pendingCmd = cmd;
+      if (!flushTimer) {
+        flushTimer = setTimeout(() => {
+          flushTimer = null;
+          if (pendingCmd && window.ORIN_CONNECTED && window.OrinBle) {
+            lastSendMs = Date.now();
+            window.OrinBle.sendBleCommand(pendingCmd);
+            pendingCmd = null;
+          }
+        }, 40);
+      }
+    }
+  }
+
+  function addRealLog(msg) {
+    const box = document.getElementById('realLogBox');
+    if (!box) return;
+    const t = new Date().toTimeString().slice(0, 8);
+    const row = document.createElement('div');
+    row.textContent = '[' + t + '] ' + msg;
+    box.prepend(row);
+    while (box.children.length > 40) box.removeChild(box.lastChild);
+  }
+
+  function fmtFreqShort(f) {
+    if (f >= 1000) {
+      const k = f / 1000;
+      return (Number.isInteger(k) ? k.toFixed(0) : k.toFixed(2).replace(/\.?0+$/, '')) + 'kHz';
+    }
+    return (Number.isInteger(f) ? f.toFixed(0) : f.toFixed(1)) + 'Hz';
+  }
+
+  function fmtGainShort(g) {
+    const v = Math.abs(g) < 0.05 ? 0 : g;
+    return (v > 0 ? '+' : '') + v.toFixed(1);
+  }
+
+  /* 1. Dựng khối 30 ô vuông bo tròn */
+  const eqGrid = document.getElementById('eqGrid');
+  function buildEqGrid() {
+    eqGrid.innerHTML = '';
+    bands.forEach((b, idx) => {
+      const tile = document.createElement('div');
+      tile.className = 'eq-tile' + (idx === selectedBand ? ' selected' : '');
+      tile.dataset.idx = String(idx);
+      tile.innerHTML = `<span class="eq-f">${fmtFreqShort(b.freq)}</span><span class="eq-g">${fmtGainShort(b.gain)}</span>`;
+      tile.addEventListener('click', () => selectBand(idx));
+      eqGrid.appendChild(tile);
+    });
+  }
+
+  function refreshEqTile(idx) {
+    const tile = eqGrid.children[idx];
+    if (!tile) return;
+    const b = bands[idx];
+    tile.classList.toggle('selected', idx === selectedBand);
+    tile.classList.toggle('boost', b.gain >= 0.05);
+    tile.classList.toggle('cut', b.gain <= -0.05);
+    tile.querySelector('.eq-f').textContent = fmtFreqShort(b.freq);
+    tile.querySelector('.eq-g').textContent = fmtGainShort(b.gain);
+  }
+
+  /* 2. Vẽ biểu đồ PEQ (chỉ xem + bấm vào để nhận diện thanh tần số) */
+  const peqSvg = document.getElementById('peqSvg');
+  function freqToX(f, w) {
+    const minL = Math.log10(20), maxL = Math.log10(20000);
+    return ((Math.log10(Math.max(20, Math.min(20000, f))) - minL) / (maxL - minL)) * w;
+  }
+  function xToFreq(x, w) {
+    const minL = Math.log10(20), maxL = Math.log10(20000);
+    const ratio = Math.max(0, Math.min(1, x / w));
+    return Math.pow(10, minL + ratio * (maxL - minL));
+  }
+  function gainToY(g, h) {
+    const pad = 16;
+    const clamped = Math.max(-15, Math.min(15, g));
+    return pad + ((15 - clamped) / 30) * (h - pad * 2);
+  }
+
+  function calcTotalCurveDb(f) {
+    let total = 0;
+    for (let i = 0; i < bands.length; i++) {
+      const b = bands[i];
+      if (Math.abs(b.gain) < 0.05) continue;
+      const oct = Math.log2(f / b.freq);
+      const bw = 1 / Math.max(0.3, b.q);
+      total += b.gain * Math.exp(-0.5 * Math.pow(oct / (bw * 0.55), 2));
+    }
+    return Math.max(-15, Math.min(15, total));
+  }
+
+  function renderPeqChart() {
+    const w = 360, h = 156;
+    const y0 = gainToY(0, h);
+    let gridLines = `
+      <line x1="0" y1="${gainToY(12, h)}" x2="${w}" y2="${gainToY(12, h)}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3"/>
+      <line x1="0" y1="${gainToY(6, h)}" x2="${w}" y2="${gainToY(6, h)}" stroke="rgba(255,255,255,0.05)"/>
+      <line x1="0" y1="${y0}" x2="${w}" y2="${y0}" stroke="rgba(255,255,255,0.16)"/>
+      <line x1="0" y1="${gainToY(-6, h)}" x2="${w}" y2="${gainToY(-6, h)}" stroke="rgba(255,255,255,0.05)"/>
+      <line x1="0" y1="${gainToY(-12, h)}" x2="${w}" y2="${gainToY(-12, h)}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3"/>
+    `;
+
+    [30, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach(f => {
+      const x = freqToX(f, w).toFixed(1);
+      gridLines += `<line x1="${x}" y1="8" x2="${x}" y2="${h - 18}" stroke="rgba(255,255,255,0.04)"/>`;
+    });
+
+    const labels = [
+      { f: 25, t: '25' }, { f: 60, t: '60' }, { f: 125, t: '125' },
+      { f: 250, t: '250' }, { f: 500, t: '500' }, { f: 1000, t: '1k' },
+      { f: 2500, t: '2.5k' }, { f: 5000, t: '5k' }, { f: 10000, t: '10k' }, { f: 18000, t: '20k' }
+    ].map(it => `<text x="${freqToX(it.f, w).toFixed(1)}" y="${h - 5}" fill="#78716c" font-size="9" text-anchor="middle">${it.t}</text>`).join('');
+
+    let pathD = '';
+    for (let i = 0; i <= 120; i++) {
+      const x = (i / 120) * w;
+      const f = xToFreq(x, w);
+      const y = gainToY(calcTotalCurveDb(f), h);
+      pathD += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+    }
+
+    const sel = bands[selectedBand];
+    const selX = freqToX(sel.freq, w).toFixed(1);
+    const selY = gainToY(sel.gain, h).toFixed(1);
+
+    let dots = '';
+    bands.forEach((b, idx) => {
+      const cx = freqToX(b.freq, w).toFixed(1);
+      const cy = gainToY(b.gain, h).toFixed(1);
+      if (idx === selectedBand) {
+        dots += `<circle cx="${cx}" cy="${cy}" r="7.5" fill="rgba(212,168,83,0.25)" stroke="#d4a853" stroke-width="1.5"/>`;
+        dots += `<circle cx="${cx}" cy="${cy}" r="3.6" fill="#d4a853"/>`;
+      } else {
+        const col = b.gain > 0.05 ? '#d4a853' : (b.gain < -0.05 ? '#38bdf8' : '#78716c');
+        dots += `<circle cx="${cx}" cy="${cy}" r="2.3" fill="${col}"/>`;
+      }
+    });
+
+    peqSvg.innerHTML = `
+      ${gridLines}
+      <line x1="${selX}" y1="8" x2="${selX}" y2="${h - 18}" stroke="rgba(212,168,83,0.5)" stroke-width="1.2" stroke-dasharray="3,2"/>
+      <path d="${pathD}" fill="none" stroke="#d4a853" stroke-width="2.2"/>
+      ${dots}
+      ${labels}
+    `;
+
+    document.getElementById('chartBandBadge').textContent =
+      `Băng #${selectedBand + 1} • ${fmtFreqShort(sel.freq)} • ${fmtGainShort(sel.gain)} dB`;
+  }
+
+  /* Bấm vào biểu đồ -> chỉ nhận diện thanh EQ gần nhất, tuyệt đối không sửa giá trị */
+  peqSvg.addEventListener('click', function(e) {
+    const rect = peqSvg.getBoundingClientRect();
+    if (!rect.width) return;
+    const xSvg = ((e.clientX - rect.left) / rect.width) * 360;
+    const tapFreq = xToFreq(xSvg, 360);
+    const tapLog = Math.log10(tapFreq);
+
+    let bestIdx = 0, bestDist = 999;
+    bands.forEach((b, idx) => {
+      const d = Math.abs(Math.log10(b.freq) - tapLog);
+      if (d < bestDist) { bestDist = d; bestIdx = idx; }
+    });
+    selectBand(bestIdx);
+  });
+
+  function freqToSlider(f) {
+    return Math.round(((Math.log10(f) - Math.log10(20)) / (Math.log10(20000) - Math.log10(20))) * 1000);
+  }
+  function sliderToFreq(v) {
+    const raw = Math.pow(10, Math.log10(20) + (v / 1000) * (Math.log10(20000) - Math.log10(20)));
+    return raw >= 100 ? Math.round(raw) : Math.round(raw * 10) / 10;
+  }
+
+  function selectBand(idx) {
+    const prev = selectedBand;
+    selectedBand = idx;
+    refreshEqTile(prev);
+    refreshEqTile(selectedBand);
+
+    const b = bands[selectedBand];
+    document.getElementById('editorTitle').textContent = `Chỉnh Băng #${selectedBand + 1}`;
+    document.getElementById('rngGain').value = String(b.gain);
+    document.getElementById('valGain').textContent = `${fmtGainShort(b.gain)} dB`;
+
+    document.getElementById('rngFreq').value = String(freqToSlider(b.freq));
+    document.getElementById('valFreq').textContent = `${b.freq} Hz`;
+
+    document.getElementById('rngQ').value = String(b.q);
+    document.getElementById('valQ').textContent = b.q.toFixed(2);
+
+    renderPeqChart();
+  }
+
+  function updateSelectedBand(newFreq, newGain, newQ, immediate) {
+    const b = bands[selectedBand];
+    b.freq = Math.max(20, Math.min(20000, newFreq));
+    b.gain = Math.max(-15, Math.min(15, Math.round(newGain * 10) / 10));
+    b.q    = Math.max(0.3, Math.min(12.0, Math.round(newQ * 100) / 100));
+
+    document.getElementById('rngGain').value = String(b.gain);
+    document.getElementById('valGain').textContent = `${fmtGainShort(b.gain)} dB`;
+    document.getElementById('rngFreq').value = String(freqToSlider(b.freq));
+    document.getElementById('valFreq').textContent = `${b.freq} Hz`;
+    document.getElementById('rngQ').value = String(b.q);
+    document.getElementById('valQ').textContent = b.q.toFixed(2);
+
+    refreshEqTile(selectedBand);
+    renderPeqChart();
+    sendBle(`PEQ:${selectedBand},${b.freq},${b.gain.toFixed(1)},${b.q.toFixed(2)}`, immediate);
+  }
+
+  /* Sự kiện thanh chỉnh PEQ */
+  document.getElementById('rngGain').addEventListener('input', e => updateSelectedBand(bands[selectedBand].freq, parseFloat(e.target.value), bands[selectedBand].q, false));
+  document.getElementById('rngGain').addEventListener('change', e => updateSelectedBand(bands[selectedBand].freq, parseFloat(e.target.value), bands[selectedBand].q, true));
+  document.getElementById('decGain').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain - 0.1, bands[selectedBand].q, true));
+  document.getElementById('incGain').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain + 0.1, bands[selectedBand].q, true));
+
+  document.getElementById('rngFreq').addEventListener('input', e => updateSelectedBand(sliderToFreq(parseInt(e.target.value, 10)), bands[selectedBand].gain, bands[selectedBand].q, false));
+  document.getElementById('rngFreq').addEventListener('change', e => updateSelectedBand(sliderToFreq(parseInt(e.target.value, 10)), bands[selectedBand].gain, bands[selectedBand].q, true));
+  document.getElementById('decFreq').addEventListener('click', () => {
+    const step = bands[selectedBand].freq > 1000 ? 50 : (bands[selectedBand].freq > 200 ? 5 : 1);
+    updateSelectedBand(bands[selectedBand].freq - step, bands[selectedBand].gain, bands[selectedBand].q, true);
+  });
+  document.getElementById('incFreq').addEventListener('click', () => {
+    const step = bands[selectedBand].freq >= 1000 ? 50 : (bands[selectedBand].freq >= 200 ? 5 : 1);
+    updateSelectedBand(bands[selectedBand].freq + step, bands[selectedBand].gain, bands[selectedBand].q, true);
+  });
+
+  document.getElementById('rngQ').addEventListener('input', e => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, parseFloat(e.target.value), false));
+  document.getElementById('rngQ').addEventListener('change', e => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, parseFloat(e.target.value), true));
+  document.getElementById('decQ').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, bands[selectedBand].q - 0.1, true));
+  document.getElementById('incQ').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, bands[selectedBand].q + 0.1, true));
+
+  document.getElementById('btnResetBand').addEventListener('click', () => {
+    updateSelectedBand(DEFAULT_FREQS[selectedBand], 0.0, 1.41, true);
+  });
+
+  document.getElementById('btnResetAllEq').addEventListener('click', () => {
+    bands.forEach((b, i) => {
+      b.freq = DEFAULT_FREQS[i];
+      b.gain = 0.0;
+      b.q = 1.41;
+      refreshEqTile(i);
+      if (window.ORIN_CONNECTED && window.OrinBle) {
+        window.OrinBle.sendBleCommand(`PEQ:${i},${b.freq},0.0,1.41`);
+      }
+    });
+    selectBand(selectedBand);
+  });
+
+  /* 3. Cắt bass từng kênh 0 Hz - tùy chọn */
+  function drawHpfChart() {
+    const w = 320, h = 112, fMin = 10, fMax = Math.max(1000, hpfMax * 2.5);
+    function pathFor(fc) {
+      let d = '';
+      for (let i = 0; i <= 64; i++) {
+        const r = i / 64;
+        const f = fMin * Math.pow(fMax / fMin, r);
+        let db = 0;
+        if (fc >= 1) {
+          const mag = 1 / Math.sqrt(1 + Math.pow(fc / f, 4));
+          db = Math.max(-24, 20 * Math.log10(Math.max(1e-4, mag)));
+        }
+        const x = (r * w).toFixed(1);
+        const y = (14 + (-db / 24) * (h - 24)).toFixed(1);
+        d += (i === 0 ? 'M' : 'L') + x + ',' + y + ' ';
+      }
+      return d;
+    }
+    document.getElementById('hpfPathL').setAttribute('d', pathFor(hpfL));
+    document.getElementById('hpfPathR').setAttribute('d', pathFor(hpfR));
+  }
+
+  function setHpf(ch, raw, immediate) {
+    let v = Math.max(0, Math.min(2000, Math.round(Number(raw) || 0)));
+    if (v > hpfMax) {
+      hpfMax = v;
+      localStorage.setItem('orin_hpf_max', String(hpfMax));
+      document.getElementById('inpHpfMax').value = String(hpfMax);
+      document.getElementById('rngHpfL').max = String(hpfMax);
+      document.getElementById('rngHpfR').max = String(hpfMax);
+    }
+    if (ch === 'L') {
+      hpfL = v;
+      document.getElementById('rngHpfL').value = String(v);
+      document.getElementById('numHpfL').value = String(v);
+      sendBle('HPFL:' + v, immediate);
+    } else {
+      hpfR = v;
+      document.getElementById('rngHpfR').value = String(v);
+      document.getElementById('numHpfR').value = String(v);
+      sendBle('HPFR:' + v, immediate);
+    }
+    drawHpfChart();
+  }
+
+  document.getElementById('inpHpfMax').value = String(hpfMax);
+  document.getElementById('rngHpfL').max = String(hpfMax);
+  document.getElementById('rngHpfR').max = String(hpfMax);
+
+  document.getElementById('inpHpfMax').addEventListener('change', e => {
+    let m = Math.max(20, Math.min(2000, Math.round(Number(e.target.value) || 250)));
+    hpfMax = m;
+    e.target.value = String(m);
+    localStorage.setItem('orin_hpf_max', String(m));
+    document.getElementById('rngHpfL').max = String(m);
+    document.getElementById('rngHpfR').max = String(m);
+    if (hpfL > m) setHpf('L', m, true);
+    if (hpfR > m) setHpf('R', m, true);
+  });
+
+  document.getElementById('rngHpfL').addEventListener('input', e => setHpf('L', e.target.value, false));
+  document.getElementById('rngHpfL').addEventListener('change', e => setHpf('L', e.target.value, true));
+  document.getElementById('numHpfL').addEventListener('change', e => setHpf('L', e.target.value, true));
+  document.getElementById('decHpfL').addEventListener('click', () => setHpf('L', hpfL - 1, true));
+  document.getElementById('incHpfL').addEventListener('click', () => setHpf('L', hpfL + 1, true));
+
+  document.getElementById('rngHpfR').addEventListener('input', e => setHpf('R', e.target.value, false));
+  document.getElementById('rngHpfR').addEventListener('change', e => setHpf('R', e.target.value, true));
+  document.getElementById('numHpfR').addEventListener('change', e => setHpf('R', e.target.value, true));
+  document.getElementById('decHpfR').addEventListener('click', () => setHpf('R', hpfR - 1, true));
+  document.getElementById('incHpfR').addEventListener('click', () => setHpf('R', hpfR + 1, true));
+
+  /* 4. Không gian & Động lực */
+  function setWidth(v, imm) {
+    widthPct = Math.max(0, Math.min(160, Math.round(v)));
+    document.getElementById('rngWidth').value = String(widthPct);
+    document.getElementById('valWidth').textContent = widthPct + '%';
+    sendBle('SET:width=' + widthPct, imm);
+  }
+  function setBass(v, imm) {
+    bassPct = Math.max(0, Math.min(100, Math.round(v)));
+    document.getElementById('rngBass').value = String(bassPct);
+    document.getElementById('valBass').textContent = bassPct + '%';
+    sendBle('SET:bass=' + bassPct, imm);
+  }
+  function setTrans(v, imm) {
+    transPct = Math.max(0, Math.min(100, Math.round(v)));
+    document.getElementById('rngTrans').value = String(transPct);
+    document.getElementById('valTrans').textContent = transPct + '%';
+    sendBle('SET:trans=' + transPct, imm);
+  }
+
+  document.getElementById('rngWidth').addEventListener('input', e => setWidth(e.target.value, false));
+  document.getElementById('rngWidth').addEventListener('change', e => setWidth(e.target.value, true));
+  document.getElementById('decWidth').addEventListener('click', () => setWidth(widthPct - 2, true));
+  document.getElementById('incWidth').addEventListener('click', () => setWidth(widthPct + 2, true));
+
+  document.getElementById('rngBass').addEventListener('input', e => setBass(e.target.value, false));
+  document.getElementById('rngBass').addEventListener('change', e => setBass(e.target.value, true));
+  document.getElementById('decBass').addEventListener('click', () => setBass(bassPct - 2, true));
+  document.getElementById('incBass').addEventListener('click', () => setBass(bassPct + 2, true));
+
+  document.getElementById('rngTrans').addEventListener('input', e => setTrans(e.target.value, false));
+  document.getElementById('rngTrans').addEventListener('change', e => setTrans(e.target.value, true));
+  document.getElementById('decTrans').addEventListener('click', () => setTrans(transPct - 2, true));
+  document.getElementById('incTrans').addEventListener('click', () => setTrans(transPct + 2, true));
+
+  document.getElementById('btnResetFx').addEventListener('click', () => {
+    setWidth(100, true);
+    setBass(0, true);
+    setTrans(0, true);
+  });
+
+  /* 5. Bypass, Kết nối S3, OTA, Theme & Chuyển Tab */
+  document.getElementById('btnBypass').addEventListener('click', () => sendBle('CMD:Bypass', true));
+
+  document.getElementById('orinHwBtn').addEventListener('click', () => {
+    if (!window.OrinBle) return;
+    if (window.ORIN_CONNECTED) window.OrinBle.disconnectBle();
+    else window.OrinBle.startBleConnect();
+  });
+
+  document.getElementById('btnStartOta').addEventListener('click', () => {
+    sendBle('OTA_START', true);
+    document.getElementById('orinOtaBox').style.display = 'flex';
+    addRealLog('Đã gửi lệnh kích hoạt Wi-Fi OTA trên ESP32-S3');
+  });
+
+  document.getElementById('btnClearLog').addEventListener('click', () => {
+    document.getElementById('realLogBox').innerHTML = '';
+  });
+
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const col = btn.dataset.accent;
+      document.documentElement.style.setProperty('--accent', col);
+      localStorage.setItem('orin_accent', col);
+    });
+  });
+  const savedAccent = localStorage.getItem('orin_accent');
+  if (savedAccent) {
+    document.documentElement.style.setProperty('--accent', savedAccent);
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.accent === savedAccent));
+  }
+
+  document.querySelectorAll('.nav-item').forEach(nav => {
+    nav.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      nav.classList.add('active');
+      const target = document.getElementById(nav.dataset.tab);
+      if (target) target.classList.add('active');
+    });
+  });
+
+  /* 6. Vòng lặp hiển thị OUT L / OUT R từ phần cứng thật */
+  function renderVuLoop() {
+    const aL = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.l || 0) : 0;
+    const aR = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.r || 0) : 0;
+    const dbL = aL > 0.0001 ? Math.max(-60, 20 * Math.log10(aL)) : -60;
+    const dbR = aR > 0.0001 ? Math.max(-60, 20 * Math.log10(aR)) : -60;
+    const pL = aL > 0.0001 ? Math.min(100, Math.max(0, ((dbL + 60) / 60) * 100)) : 0;
+    const pR = aR > 0.0001 ? Math.min(100, Math.max(0, ((dbR + 60) / 60) * 100)) : 0;
+
+    document.getElementById('vuFillL').style.width = pL.toFixed(1) + '%';
+    document.getElementById('vuFillR').style.width = pR.toFixed(1) + '%';
+    document.getElementById('vuDbL').textContent = aL > 0.0001 ? (dbL.toFixed(1) + ' dB') : '-∞ dB';
+    document.getElementById('vuDbR').textContent = aR > 0.0001 ? (dbR.toFixed(1) + ' dB') : '-∞ dB';
+    requestAnimationFrame(renderVuLoop);
+  }
+
+  /* 7. Callback BLE từ MainActivity.java */
+  window.onOrinBleState = function(connected, msg) {
+    window.ORIN_CONNECTED = !!connected;
+    const title = document.getElementById('orinGateTitle');
+    const sub = document.getElementById('orinGateSub');
+    const btn = document.getElementById('orinHwBtn');
+    const dot = document.getElementById('connDot');
+    const tele = document.getElementById('teleText');
+
+    if (connected) {
+      document.body.classList.remove('orin-locked');
+      title.textContent = 'Đã khóa 1-1: Orin ESP32-S3';
+      sub.textContent = msg || 'Đồng bộ phần cứng thời gian thực';
+      btn.textContent = 'Ngắt S3';
+      btn.classList.add('ghost');
+      dot.classList.add('on');
+    } else {
+      document.body.classList.add('orin-locked');
+      window.ORIN_REAL_VU = { l: 0, r: 0 };
+      title.textContent = 'Khóa chờ mạch Orin ESP32-S3';
+      sub.textContent = msg || 'Chưa kết nối phần cứng';
+      btn.textContent = 'Kết nối S3';
+      btn.classList.remove('ghost');
+      dot.classList.remove('on');
+      tele.textContent = 'Chưa kết nối mạch • DSP --% • --°C';
+    }
+    if (msg) addRealLog(msg);
+  };
+
+  window.onOrinBlePacket = function(line) {
+    if (!line) return;
+    if (line.startsWith('OTA_READY')) {
+      document.getElementById('orinOtaBox').style.display = 'flex';
+      addRealLog('Mạch sẵn sàng OTA tại Wi-Fi Orin-DSP-OTA (192.168.4.1)');
+      return;
+    }
+    if (line.startsWith('ORIN_OK') || line.startsWith('TELE|')) {
+      const mLoad = line.match(/LOAD:([0-9.]+)/);
+      const mTemp = line.match(/TEMP:([0-9.]+)/);
+      const mFmt  = line.match(/FMT:([^|]+)/);
+      const mMute = line.match(/MUTE:([01])/);
+      const mVu   = line.match(/VU:([0-9.]+),([0-9.]+)/);
+      if (mVu) window.ORIN_REAL_VU = { l: parseFloat(mVu[1]), r: parseFloat(mVu[2]) };
+
+      const fmt  = mFmt ? mFmt[1] : 'BLE 5.0';
+      const load = mLoad ? ('DSP ' + mLoad[1] + '%') : 'DSP --%';
+      const temp = mTemp ? (mTemp[1] + '°C') : '--°C';
+      const mute = (mMute && mMute[1] === '1') ? ' • XSMT MUTE' : '';
+      document.getElementById('teleText').textContent = `${fmt} • ${load} • ${temp}${mute}`;
+      if (mFmt && mFmt[1] !== 'WAIT') {
+        document.getElementById('audioFmtMeta').textContent = `I2S ${mFmt[1]} • ESP32-S3 DSP`;
+      }
+      return;
+    }
+    if (line.startsWith('STATE|')) {
+      const parts = line.split('|'), st = {};
+      for (let i = 1; i < parts.length; i++) {
+        const kv = parts[i].split(':');
+        if (kv.length === 2) st[kv[0]] = kv[1];
+      }
+      if (st.BYPASS !== undefined) {
+        trueBypass = st.BYPASS === '1';
+        document.getElementById('btnBypass').classList.toggle('active-bypass', trueBypass);
+      }
+      if (st.HPFL !== undefined) setHpf('L', Number(st.HPFL), false);
+      if (st.HPFR !== undefined) setHpf('R', Number(st.HPFR), false);
+      if (st.WIDTH !== undefined) setWidth(Number(st.WIDTH), false);
+      if (st.DBASS !== undefined) setBass(Number(st.DBASS), false);
+      if (st.TRANS !== undefined) setTrans(Number(st.TRANS), false);
+      if (st.EQ) {
+        const arr = st.EQ.split(',').map(Number);
+        for (let i = 0; i < Math.min(30, arr.length); i++) {
+          if (!Number.isNaN(arr[i])) {
+            bands[i].gain = arr[i];
+            refreshEqTile(i);
+          }
+        }
+        selectBand(selectedBand);
+      }
+      addRealLog('Đã đồng bộ trạng thái từ NVS ESP32-S3');
+    }
+  };
+
+  buildEqGrid();
+  selectBand(selectedBand);
+  drawHpfChart();
+  renderVuLoop();
+  addRealLog('Ứng dụng khởi động — Chờ kết nối ESP32-S3');
+
+  setTimeout(() => {
+    if (window.OrinBle) window.OrinBle.startBleConnect();
+  }, 500);
+})();
+</script>
+</body>
+</html>
