@@ -2449,12 +2449,13 @@
 
 
 
+
 <!-- ORIN_S3_SYNC_START -->
 <style>
   body.orin-locked .card,
   body.orin-locked .eq-card,
   body.orin-locked .panel,
-  body.orin-locked main > div:not(#orinHwGate) {
+  body.orin-locked main > div:not(#orinHwGate):not(#orinOutMeterCard) {
     pointer-events: none !important;
     opacity: 0.34 !important;
     filter: grayscale(0.6);
@@ -2488,17 +2489,124 @@
     background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.4);
     font-size: 11.5px; color: #dcfce7; align-items: center; justify-content: space-between; gap: 8px;
   }
+  /* Khung đo OUT L & OUT R trực quan */
+  #orinOutMeterCard {
+    margin: 6px 14px 10px 14px;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: rgba(28, 25, 23, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .orin-vu-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .orin-vu-lbl {
+    width: 44px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: #d6d3d1;
+    flex-shrink: 0;
+  }
+  .orin-vu-track {
+    position: relative;
+    flex: 1;
+    height: 10px;
+    border-radius: 6px;
+    background: #141210;
+    border: 1px solid rgba(255,255,255,0.08);
+    overflow: hidden;
+  }
+  .orin-vu-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #22c55e 0%, #84cc16 62%, #eab308 82%, #ef4444 96%);
+    transition: width 0.09s linear;
+  }
+  .orin-vu-db {
+    width: 54px;
+    text-align: right;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: #a8a29e;
+    flex-shrink: 0;
+  }
+  /* Giao diện Cắt bass từng kênh 0 Hz - tùy chỉnh */
+  .orin-hpf-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 0;
+  }
+  .orin-hpf-card {
+    background: rgba(28, 25, 23, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 13px;
+  }
+  .orin-hpf-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .orin-hpf-num {
+    width: 68px;
+    background: #141210;
+    border: 1px solid rgba(212, 168, 83, 0.45);
+    color: #f3d08a;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: right;
+  }
+  .orin-hpf-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .orin-step-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color: #e7e5e4;
+    font-size: 16px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .orin-hpf-slider {
+    flex: 1;
+    accent-color: #d4a853;
+    height: 6px;
+  }
 </style>
 <script>
 (function() {
   window.ORIN_CONNECTED = false;
   window.ORIN_HW_STATE = {};
+  window.ORIN_REAL_VU = { l: 0, r: 0 };
+
+  let hpfL = Number(localStorage.getItem('orin_hpf_l') || 0);
+  let hpfR = Number(localStorage.getItem('orin_hpf_r') || 0);
+  let hpfMax = Number(localStorage.getItem('orin_hpf_max') || 250);
+  if (hpfMax < 20) hpfMax = 250;
+
   let lastBleSendMs = 0, pendingSliderCmd = null, sliderFlushTimer = null;
 
   function sendThrottledCmd(cmd, immediate) {
     if (!window.ORIN_CONNECTED || !window.OrinBle) return;
     const now = Date.now();
-    if (immediate || (now - lastBleSendMs >= 45)) {
+    if (immediate || (now - lastBleSendMs >= 40)) {
       lastBleSendMs = now;
       pendingSliderCmd = null;
       if (sliderFlushTimer) { clearTimeout(sliderFlushTimer); sliderFlushTimer = null; }
@@ -2513,65 +2621,306 @@
             window.OrinBle.sendBleCommand(pendingSliderCmd);
             pendingSliderCmd = null;
           }
-        }, 45);
+        }, 40);
       }
     }
   }
 
-  function initOrinHardwareGate() {
-    document.body.classList.add('orin-locked');
-    if (document.getElementById('orinHwGate')) return;
-    const gate = document.createElement('div');
-    gate.id = 'orinHwGate';
-    gate.innerHTML = `
-      <div class="gate-row">
-        <div class="gate-info">
-          <span class="gate-title" id="orinGateTitle">Khóa chờ mạch Orin ESP32-S3</span>
-          <span class="gate-sub" id="orinGateSub">Chỉ đồng bộ phần cứng thật • Đã tắt giả lập</span>
-        </div>
-        <div class="gate-actions">
-          <button id="orinOtaTriggerBtn" class="orin-pill-btn secondary" type="button" style="display:none">OTA</button>
-          <button id="orinHwBtn" class="orin-pill-btn" type="button">Kết nối S3</button>
-        </div>
+  function buildVisualOutputMeters() {
+    const tele = document.getElementById('teleText');
+    if (!tele || document.getElementById('orinOutMeterCard')) return;
+    const parentBar = tele.parentElement;
+    if (parentBar) {
+      Array.from(parentBar.children).forEach(function(ch) {
+        if (ch !== tele && !ch.contains(tele) && ch.tagName === 'DIV') {
+          ch.style.display = 'none';
+        }
+      });
+    }
+    const meterCard = document.createElement('div');
+    meterCard.id = 'orinOutMeterCard';
+    meterCard.innerHTML = `
+      <div class="orin-vu-row">
+        <span class="orin-vu-lbl" style="color:#f3d08a">OUT L</span>
+        <div class="orin-vu-track"><div class="orin-vu-fill" id="orinVuFillL"></div></div>
+        <span class="orin-vu-db" id="orinVuDbL">-∞ dB</span>
       </div>
-      <div id="orinOtaBox">
-        <span>Wi-Fi <b>Orin-DSP-OTA</b> (MK: <b>12345678</b>)</span>
-        <a href="http://192.168.4.1" class="orin-pill-btn" style="text-decoration:none">Mở 192.168.4.1</a>
+      <div class="orin-vu-row">
+        <span class="orin-vu-lbl" style="color:#4ade80">OUT R</span>
+        <div class="orin-vu-track"><div class="orin-vu-fill" id="orinVuFillR"></div></div>
+        <span class="orin-vu-db" id="orinVuDbR">-∞ dB</span>
       </div>
     `;
-    const firstBlock = document.body.firstElementChild;
-    if (firstBlock && firstBlock.nextSibling) document.body.insertBefore(gate, firstBlock.nextSibling);
-    else document.body.prepend(gate);
+    if (parentBar && parentBar.parentElement) {
+      parentBar.parentElement.insertBefore(meterCard, parentBar.nextSibling);
+    }
+  }
 
-    document.getElementById('orinHwBtn').addEventListener('click', function() {
-      if (window.OrinBle) {
-        if (window.ORIN_CONNECTED) window.OrinBle.disconnectBle();
-        else window.OrinBle.startBleConnect();
+  function renderVuFrame() {
+    const fL = document.getElementById('orinVuFillL');
+    const fR = document.getElementById('orinVuFillR');
+    const dL = document.getElementById('orinVuDbL');
+    const dR = document.getElementById('orinVuDbR');
+    if (fL && fR && dL && dR) {
+      const ampL = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.l || 0) : 0;
+      const ampR = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.r || 0) : 0;
+      const dbL = ampL > 0.0001 ? Math.max(-60, 20 * Math.log10(ampL)) : -60;
+      const dbR = ampR > 0.0001 ? Math.max(-60, 20 * Math.log10(ampR)) : -60;
+      const pctL = ampL > 0.0001 ? Math.min(100, Math.max(0, ((dbL + 60) / 60) * 100)) : 0;
+      const pctR = ampR > 0.0001 ? Math.min(100, Math.max(0, ((dbR + 60) / 60) * 100)) : 0;
+      fL.style.width = pctL.toFixed(1) + '%';
+      fR.style.width = pctR.toFixed(1) + '%';
+      dL.textContent = ampL > 0.0001 ? (dbL.toFixed(1) + ' dB') : '-∞ dB';
+      dR.textContent = ampR > 0.0001 ? (dbR.toFixed(1) + ' dB') : '-∞ dB';
+    }
+    requestAnimationFrame(renderVuFrame);
+  }
+
+  function drawHpfCurve() {
+    const svg = document.getElementById('orinHpfSvg');
+    if (!svg) return;
+    const w = 320, h = 110;
+    const fMin = 10, fMax = Math.max(1000, hpfMax * 2.5);
+    function buildPath(fc) {
+      let d = '';
+      for (let i = 0; i <= 64; i++) {
+        const ratio = i / 64;
+        const f = fMin * Math.pow(fMax / fMin, ratio);
+        let magDb = 0;
+        if (fc >= 1) {
+          const r = fc / f;
+          const mag = 1 / Math.sqrt(1 + Math.pow(r, 4));
+          magDb = Math.max(-24, 20 * Math.log10(Math.max(1e-4, mag)));
+        }
+        const x = (ratio * w).toFixed(1);
+        const y = (14 + (-magDb / 24) * (h - 24)).toFixed(1);
+        d += (i === 0 ? 'M' : 'L') + x + ',' + y + ' ';
       }
+      return d;
+    }
+    const pL = document.getElementById('orinHpfPathL');
+    const pR = document.getElementById('orinHpfPathR');
+    if (pL) pL.setAttribute('d', buildPath(hpfL));
+    if (pR) pR.setAttribute('d', buildPath(hpfR));
+  }
+
+  function applyHpfValue(ch, rawVal, immediate) {
+    let v = Math.round(Number(rawVal) || 0);
+    if (v < 0) v = 0;
+    if (v > 2000) v = 2000;
+    if (v > hpfMax) {
+      hpfMax = v;
+      localStorage.setItem('orin_hpf_max', String(hpfMax));
+      const maxInp = document.getElementById('orinHpfMaxInp');
+      const slL = document.getElementById('orinHpfSliderL');
+      const slR = document.getElementById('orinHpfSliderR');
+      if (maxInp) maxInp.value = String(hpfMax);
+      if (slL) slL.max = String(hpfMax);
+      if (slR) slR.max = String(hpfMax);
+    }
+    if (ch === 'L') {
+      hpfL = v;
+      localStorage.setItem('orin_hpf_l', String(v));
+      const sl = document.getElementById('orinHpfSliderL');
+      const nb = document.getElementById('orinHpfNumL');
+      const st = document.getElementById('orinHpfDescL');
+      if (sl) sl.value = String(v);
+      if (nb) nb.value = String(v);
+      if (st) st.textContent = v === 0 ? '0 Hz — Đang tắt cắt bass (giữ nguyên toàn dải)' : ('Đang cắt dải trầm dưới ' + v + ' Hz trên Kênh L');
+      sendThrottledCmd('HPFL:' + v, immediate);
+    } else {
+      hpfR = v;
+      localStorage.setItem('orin_hpf_r', String(v));
+      const sl = document.getElementById('orinHpfSliderR');
+      const nb = document.getElementById('orinHpfNumR');
+      const st = document.getElementById('orinHpfDescR');
+      if (sl) sl.value = String(v);
+      if (nb) nb.value = String(v);
+      if (st) st.textContent = v === 0 ? '0 Hz — Đang tắt cắt bass (giữ nguyên toàn dải)' : ('Đang cắt dải trầm dưới ' + v + ' Hz trên Kênh R');
+      sendThrottledCmd('HPFR:' + v, immediate);
+    }
+    drawHpfCurve();
+  }
+
+  function upgradeBassCutTab() {
+    const headings = Array.from(document.querySelectorAll('h1,h2,h3,div,span'));
+    const hpfHeader = headings.find(function(el) {
+      return el.children.length === 0 && el.textContent.trim() === 'Cắt bass';
+    });
+    if (!hpfHeader) return;
+    let tabContainer = hpfHeader.parentElement;
+    while (tabContainer && tabContainer.parentElement && tabContainer.parentElement.tagName !== 'MAIN' && tabContainer.parentElement.tagName !== 'BODY') {
+      if (tabContainer.textContent.includes('Độ dốc cắt') || tabContainer.textContent.includes('Loa vệ tinh')) break;
+      tabContainer = tabContainer.parentElement;
+    }
+    if (!tabContainer || document.getElementById('orinCleanHpfWrap')) return;
+
+    tabContainer.innerHTML = `
+      <div class="orin-hpf-wrap" id="orinCleanHpfWrap">
+        <div class="orin-hpf-card">
+          <div class="orin-hpf-top" style="margin-bottom:6px">
+            <div>
+              <div style="font-size:15px;font-weight:700;color:#f5f5f4">Cắt bass từng kênh (HPF)</div>
+              <div style="font-size:11.5px;color:#a8a29e">Chỉnh độc lập từ 0 Hz đến tần số tối đa tùy chọn</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:11px;color:#a8a29e">Tối đa:</span>
+              <input id="orinHpfMaxInp" class="orin-hpf-num" type="number" min="20" max="2000" value="${hpfMax}">
+              <span style="font-size:11px;color:#a8a29e">Hz</span>
+            </div>
+          </div>
+          <svg id="orinHpfSvg" viewBox="0 0 320 110" style="width:100%;height:110px;background:#141210;border-radius:10px;border:1px solid rgba(255,255,255,0.07)">
+            <line x1="0" y1="14" x2="320" y2="14" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
+            <line x1="0" y1="56" x2="320" y2="56" stroke="rgba(255,255,255,0.06)"/>
+            <line x1="0" y1="98" x2="320" y2="98" stroke="rgba(255,255,255,0.06)"/>
+            <path id="orinHpfPathR" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+            <path id="orinHpfPathL" fill="none" stroke="#f3d08a" stroke-width="2.2"/>
+          </svg>
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#78716c;margin-top:4px">
+            <span>0 Hz (Tắt)</span>
+            <span style="color:#f3d08a">● Kênh L</span>
+            <span style="color:#4ade80">● Kênh R</span>
+            <span id="orinHpfMaxLbl">${hpfMax} Hz</span>
+          </div>
+        </div>
+
+        <div class="orin-hpf-card">
+          <div class="orin-hpf-top">
+            <span style="font-size:14px;font-weight:700;color:#f3d08a">Kênh L (Trái)</span>
+            <div style="display:flex;align-items:center;gap:5px">
+              <input id="orinHpfNumL" class="orin-hpf-num" type="number" min="0" max="2000" value="${hpfL}">
+              <span style="font-size:12px;color:#a8a29e">Hz</span>
+            </div>
+          </div>
+          <div class="orin-hpf-ctrl">
+            <button type="button" class="orin-step-btn" id="orinHpfDecL">−</button>
+            <input id="orinHpfSliderL" class="orin-hpf-slider" type="range" min="0" max="${hpfMax}" step="1" value="${hpfL}">
+            <button type="button" class="orin-step-btn" id="orinHpfIncL">+</button>
+          </div>
+          <div id="orinHpfDescL" style="font-size:11.5px;color:#a8a29e;margin-top:8px"></div>
+        </div>
+
+        <div class="orin-hpf-card">
+          <div class="orin-hpf-top">
+            <span style="font-size:14px;font-weight:700;color:#4ade80">Kênh R (Phải)</span>
+            <div style="display:flex;align-items:center;gap:5px">
+              <input id="orinHpfNumR" class="orin-hpf-num" type="number" min="0" max="2000" value="${hpfR}">
+              <span style="font-size:12px;color:#a8a29e">Hz</span>
+            </div>
+          </div>
+          <div class="orin-hpf-ctrl">
+            <button type="button" class="orin-step-btn" id="orinHpfDecR">−</button>
+            <input id="orinHpfSliderR" class="orin-hpf-slider" type="range" min="0" max="${hpfMax}" step="1" value="${hpfR}">
+            <button type="button" class="orin-step-btn" id="orinHpfIncR">+</button>
+          </div>
+          <div id="orinHpfDescR" style="font-size:11.5px;color:#a8a29e;margin-top:8px"></div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('orinHpfMaxInp').addEventListener('change', function(e) {
+      let m = Math.round(Number(e.target.value) || 250);
+      if (m < 20) m = 20;
+      if (m > 2000) m = 2000;
+      hpfMax = m;
+      e.target.value = String(m);
+      localStorage.setItem('orin_hpf_max', String(m));
+      document.getElementById('orinHpfMaxLbl').textContent = m + ' Hz';
+      document.getElementById('orinHpfSliderL').max = String(m);
+      document.getElementById('orinHpfSliderR').max = String(m);
+      if (hpfL > m) applyHpfValue('L', m, true);
+      if (hpfR > m) applyHpfValue('R', m, true);
     });
 
-    document.getElementById('orinOtaTriggerBtn').addEventListener('click', function() {
-      if (window.ORIN_CONNECTED && window.OrinBle) {
-        window.OrinBle.sendBleCommand('OTA_START');
-        const box = document.getElementById('orinOtaBox');
-        if (box) box.style.display = 'flex';
+    document.getElementById('orinHpfSliderL').addEventListener('input', function(e) { applyHpfValue('L', e.target.value, false); });
+    document.getElementById('orinHpfSliderL').addEventListener('change', function(e) { applyHpfValue('L', e.target.value, true); });
+    document.getElementById('orinHpfNumL').addEventListener('change', function(e) { applyHpfValue('L', e.target.value, true); });
+    document.getElementById('orinHpfDecL').addEventListener('click', function() { applyHpfValue('L', hpfL - 1, true); });
+    document.getElementById('orinHpfIncL').addEventListener('click', function() { applyHpfValue('L', hpfL + 1, true); });
+
+    document.getElementById('orinHpfSliderR').addEventListener('input', function(e) { applyHpfValue('R', e.target.value, false); });
+    document.getElementById('orinHpfSliderR').addEventListener('change', function(e) { applyHpfValue('R', e.target.value, true); });
+    document.getElementById('orinHpfNumR').addEventListener('change', function(e) { applyHpfValue('R', e.target.value, true); });
+    document.getElementById('orinHpfDecR').addEventListener('click', function() { applyHpfValue('R', hpfR - 1, true); });
+    document.getElementById('orinHpfIncR').addEventListener('click', function() { applyHpfValue('R', hpfR + 1, true); });
+
+    applyHpfValue('L', hpfL, false);
+    applyHpfValue('R', hpfR, false);
+  }
+
+  function clearFakeLogs() {
+    document.querySelectorAll('div').forEach(function(el) {
+      if (el.children.length === 0 && (el.textContent.includes('#105') || el.textContent.includes('#104') || el.textContent.includes('#103'))) {
+        const card = el.closest('div[style], div[class]');
+        if (card && card.parentElement && card.textContent.length < 220) card.remove();
       }
     });
+  }
+
+  function initOrinHardwareGate() {
+    document.body.classList.add('orin-locked');
+    if (!document.getElementById('orinHwGate')) {
+      const gate = document.createElement('div');
+      gate.id = 'orinHwGate';
+      gate.innerHTML = `
+        <div class="gate-row">
+          <div class="gate-info">
+            <span class="gate-title" id="orinGateTitle">Khóa chờ mạch Orin ESP32-S3</span>
+            <span class="gate-sub" id="orinGateSub">Chỉ đồng bộ phần cứng thật • Đã tắt giả lập</span>
+          </div>
+          <div class="gate-actions">
+            <button id="orinOtaTriggerBtn" class="orin-pill-btn secondary" type="button" style="display:none">OTA</button>
+            <button id="orinHwBtn" class="orin-pill-btn" type="button">Kết nối S3</button>
+          </div>
+        </div>
+        <div id="orinOtaBox">
+          <span>Wi-Fi <b>Orin-DSP-OTA</b> (MK: <b>12345678</b>)</span>
+          <a href="http://192.168.4.1" class="orin-pill-btn" style="text-decoration:none">Mở 192.168.4.1</a>
+        </div>
+      `;
+      const firstBlock = document.body.firstElementChild;
+      if (firstBlock && firstBlock.nextSibling) document.body.insertBefore(gate, firstBlock.nextSibling);
+      else document.body.prepend(gate);
+
+      document.getElementById('orinHwBtn').addEventListener('click', function() {
+        if (window.OrinBle) {
+          if (window.ORIN_CONNECTED) window.OrinBle.disconnectBle();
+          else window.OrinBle.startBleConnect();
+        }
+      });
+
+      document.getElementById('orinOtaTriggerBtn').addEventListener('click', function() {
+        if (window.ORIN_CONNECTED && window.OrinBle) {
+          window.OrinBle.sendBleCommand('OTA_START');
+          const box = document.getElementById('orinOtaBox');
+          if (box) box.style.display = 'flex';
+        }
+      });
+    }
+
+    buildVisualOutputMeters();
+    upgradeBassCutTab();
+    clearFakeLogs();
+    requestAnimationFrame(renderVuFrame);
 
     document.addEventListener('input', function(e) {
       const t = e.target;
-      if (t && t.tagName === 'INPUT') sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, false);
+      if (t && t.tagName === 'INPUT' && !t.id.startsWith('orinHpf')) {
+        sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, false);
+      }
     }, true);
 
     document.addEventListener('change', function(e) {
       const t = e.target;
-      if (t && t.tagName === 'INPUT') sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, true);
+      if (t && t.tagName === 'INPUT' && !t.id.startsWith('orinHpf')) {
+        sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, true);
+      }
     }, true);
 
     document.addEventListener('click', function(e) {
       if (!window.ORIN_CONNECTED || !window.OrinBle) return;
       const btn = e.target.closest('button');
-      if (btn && btn.id !== 'orinHwBtn' && btn.id !== 'orinOtaTriggerBtn') {
+      if (btn && !btn.id.startsWith('orin')) {
         const txt = (btn.id || btn.textContent || '').trim().slice(0, 28);
         if (txt) window.OrinBle.sendBleCommand('CMD:' + txt);
       }
@@ -2597,6 +2946,7 @@
       if (otaBtn) otaBtn.style.display = 'inline-block';
     } else {
       document.body.classList.add('orin-locked');
+      window.ORIN_REAL_VU = { l: 0, r: 0 };
       if (title) title.textContent = 'Khóa chờ mạch Orin ESP32-S3';
       if (sub) sub.textContent = msg || 'Chưa kết nối mạch Orin-Acoustic-DSP';
       if (btn) { btn.textContent = 'Kết nối S3'; btn.classList.remove('secondary'); }
@@ -2638,6 +2988,8 @@
         if (kv.length === 2) st[kv[0]] = kv[1];
       }
       window.ORIN_HW_STATE = st;
+      if (st.HPFL !== undefined) applyHpfValue('L', Number(st.HPFL), false);
+      if (st.HPFR !== undefined) applyHpfValue('R', Number(st.HPFR), false);
       if (st.EQ) window.ORIN_HW_STATE.eqGains = st.EQ.split(',').map(Number);
       window.dispatchEvent(new CustomEvent('orin-hw-state', { detail: window.ORIN_HW_STATE }));
     }
