@@ -2,6 +2,7 @@ package com.orin.acoustic;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothGatt;
@@ -30,9 +31,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.app.ActivityCompat;
-import androidx.core.content.ContextCompat;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -40,7 +38,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
     private static final String TARGET_NAME = "Orin-Acoustic-DSP";
     private static final UUID SERVICE_UUID = UUID.fromString("4fafc201-1fb5-459e-8fcc-c5c9c331914b");
     private static final UUID RX_UUID      = UUID.fromString("beb5483e-36e1-4688-b7f5-ea07361b26a8");
@@ -52,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
     private BluetoothLeScanner bleScanner;
     private BluetoothGatt bluetoothGatt;
     private BluetoothGattCharacteristic rxChar;
+    private BluetoothDevice lastTargetDevice;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final StringBuilder rxBuffer = new StringBuilder();
 
@@ -59,6 +58,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean connected = false;
     private boolean handshakeDone = false;
     private int helloAttempt = 0;
+    private int gattRetryCount = 0;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -95,32 +95,44 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean hasBlePermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            return ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
+        if (Build.VERSION.SDK_INT >= 31) {
+            return checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
         }
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (Build.VERSION.SDK_INT >= 23) {
+            return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        }
+        return true;
     }
 
     private void requestBlePermissions() {
+        if (Build.VERSION.SDK_INT < 23) return;
         List<String> perms = new ArrayList<>();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED)
+        if (Build.VERSION.SDK_INT >= 31) {
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED)
                 perms.add(Manifest.permission.BLUETOOTH_SCAN);
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
+            if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED)
                 perms.add(Manifest.permission.BLUETOOTH_CONNECT);
         } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
                 perms.add(Manifest.permission.ACCESS_FINE_LOCATION);
         }
         if (!perms.isEmpty()) {
-            ActivityCompat.requestPermissions(this, perms.toArray(new String[0]), 101);
+            requestPermissions(perms.toArray(new String[0]), 101);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 101 && hasBlePermissions()) {
+            startScanAndConnect();
         }
     }
 
     private void pushStateToJs(boolean isConn, String msg) {
         connected = isConn;
-        String safe = msg.replace("'", "\\'");
+        String safe = msg.replace("\\", "\\\\").replace("'", "\\'");
         mainHandler.post(() -> {
             if (webView != null) {
                 webView.evaluateJavascript(
@@ -154,7 +166,7 @@ public class MainActivity extends AppCompatActivity {
     private void startScanAndConnect() {
         if (!hasBlePermissions()) {
             requestBlePermissions();
-            pushStateToJs(false, "Hãy cấp quyền Thiết bị ở gần cho app");
+            pushStateToJs(false, "Hãy bấm Cho phép quyền Thiết bị ở gần");
             return;
         }
         if (btAdapter == null || !btAdapter.isEnabled()) {
@@ -162,12 +174,13 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        gattRetryCount = 0;
         Set<BluetoothDevice> bonded = btAdapter.getBondedDevices();
         if (bonded != null) {
             for (BluetoothDevice dev : bonded) {
                 String name = dev.getName();
                 if (name != null && name.contains(TARGET_NAME)) {
-                    pushStateToJs(false, "Đang kết nối mạch đã lưu...");
+                    pushStateToJs(false, "Đang nối mạch đã lưu...");
                     connectToDevice(dev);
                     return;
                 }
@@ -230,6 +243,7 @@ public class MainActivity extends AppCompatActivity {
 
     @SuppressLint("MissingPermission")
     private void connectToDevice(BluetoothDevice device) {
+        lastTargetDevice = device;
         if (bluetoothGatt != null) {
             try { bluetoothGatt.close(); } catch (Exception ignored) {}
             bluetoothGatt = null;
@@ -238,7 +252,7 @@ public class MainActivity extends AppCompatActivity {
         handshakeDone = false;
         helloAttempt = 0;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        if (Build.VERSION.SDK_INT >= 23) {
             bluetoothGatt = device.connectGatt(this, false, gattCallback, BluetoothDevice.TRANSPORT_LE);
         } else {
             bluetoothGatt = device.connectGatt(this, false, gattCallback);
@@ -248,15 +262,15 @@ public class MainActivity extends AppCompatActivity {
     private void scheduleHelloRetry() {
         mainHandler.postDelayed(() -> {
             if (bluetoothGatt == null || rxChar == null || handshakeDone) return;
-            if (helloAttempt >= 4) {
+            if (helloAttempt >= 5) {
                 pushStateToJs(false, "Mạch không phản hồi ORIN_HELLO • Bấm RST trên S3");
                 return;
             }
             helloAttempt++;
-            pushStateToJs(false, "Đang xác thực ESP32-S3 (lần " + helloAttempt + "/4)...");
+            pushStateToJs(false, "Đang xác thực ESP32-S3 (lần " + helloAttempt + "/5)...");
             writeRaw("ORIN_HELLO\n", true);
             scheduleHelloRetry();
-        }, helloAttempt == 0 ? 220 : 1200);
+        }, helloAttempt == 0 ? 250 : 1100);
     }
 
     private void handleIncomingBytes(byte[] data) {
@@ -270,8 +284,9 @@ public class MainActivity extends AppCompatActivity {
 
             if (!handshakeDone && (line.startsWith("ORIN_OK") || line.startsWith("TELE|") || line.startsWith("STATE|"))) {
                 handshakeDone = true;
+                gattRetryCount = 0;
                 pushStateToJs(true, "Đã khóa 1-1: Orin ESP32-S3");
-                mainHandler.postDelayed(() -> writeRaw("SYNC_ALL\n", true), 180);
+                mainHandler.postDelayed(() -> writeRaw("SYNC_ALL\n", true), 200);
             }
             pushLineToJs(line);
         }
@@ -289,10 +304,19 @@ public class MainActivity extends AppCompatActivity {
                 }, 350);
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 rxChar = null;
+                boolean wasHandshake = handshakeDone;
                 handshakeDone = false;
-                pushStateToJs(false, "Đã ngắt kết nối mạch ESP32-S3");
+                refreshDeviceCache(gatt);
                 try { gatt.close(); } catch (Exception ignored) {}
                 bluetoothGatt = null;
+
+                if (!wasHandshake && lastTargetDevice != null && gattRetryCount < 2) {
+                    gattRetryCount++;
+                    pushStateToJs(false, "Kênh BLE bận (mã " + status + "), tự thử lại (" + gattRetryCount + "/2)...");
+                    mainHandler.postDelayed(() -> connectToDevice(lastTargetDevice), 650);
+                } else {
+                    pushStateToJs(false, "Đã ngắt kết nối mạch ESP32-S3");
+                }
             }
         }
 
@@ -314,12 +338,8 @@ public class MainActivity extends AppCompatActivity {
                 gatt.setCharacteristicNotification(txChar, true);
                 BluetoothGattDescriptor desc = txChar.getDescriptor(CCCD_UUID);
                 if (desc != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        gatt.writeDescriptor(desc, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-                    } else {
-                        desc.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
-                        gatt.writeDescriptor(desc);
-                    }
+                    desc.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                    gatt.writeDescriptor(desc);
                     return;
                 }
             }
@@ -330,10 +350,16 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onDescriptorWrite(BluetoothGatt gatt, BluetoothGattDescriptor descriptor, int status) {
             gatt.requestMtu(247);
-            scheduleHelloRetry();
+            mainHandler.postDelayed(() -> {
+                if (helloAttempt == 0 && !handshakeDone) scheduleHelloRetry();
+            }, 500);
         }
 
-        @SuppressWarnings("deprecation")
+        @Override
+        public void onMtuChanged(BluetoothGatt gatt, int mtu, int status) {
+            if (helloAttempt == 0 && !handshakeDone) scheduleHelloRetry();
+        }
+
         @Override
         public void onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
             handleIncomingBytes(characteristic.getValue());
@@ -348,16 +374,11 @@ public class MainActivity extends AppCompatActivity {
     private synchronized void writeRaw(String text, boolean withResponse) {
         if (bluetoothGatt == null || rxChar == null) return;
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        int writeType = withResponse
+        rxChar.setWriteType(withResponse
             ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-            : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            bluetoothGatt.writeCharacteristic(rxChar, bytes, writeType);
-        } else {
-            rxChar.setWriteType(writeType);
-            rxChar.setValue(bytes);
-            bluetoothGatt.writeCharacteristic(rxChar);
-        }
+            : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
+        rxChar.setValue(bytes);
+        bluetoothGatt.writeCharacteristic(rxChar);
     }
 
     public class OrinBleBridge {
@@ -371,6 +392,7 @@ public class MainActivity extends AppCompatActivity {
         public void disconnectBle() {
             mainHandler.post(() -> {
                 stopScanOnly();
+                lastTargetDevice = null;
                 if (bluetoothGatt != null) {
                     try { bluetoothGatt.disconnect(); bluetoothGatt.close(); } catch (Exception ignored) {}
                     bluetoothGatt = null;
