@@ -1,2968 +1,1142 @@
-<!DOCTYPE html>
+cd ~/Orin-Acoustic-DSP && cat << 'EOF' > rebuild_clean_ui.py
+import os
+
+html_path = "app/src/main/assets/index.html"
+os.makedirs(os.path.dirname(html_path), exist_ok=True)
+
+clean_html = r'''<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Orin Acoustic — DSP Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Orin Acoustic DSP</title>
 <style>
   :root {
-    --bg: #07080A;
-    --glass: rgba(255, 255, 255, 0.048);
-    --glass-hover: rgba(255, 255, 255, 0.075);
-    --glass-strong: rgba(22, 24, 29, 0.82);
-    --border-top: rgba(255, 255, 255, 0.12);
-    --border-subtle: rgba(255, 255, 255, 0.06);
-    --text: #F2F3F5;
-    --text-sec: #8A8F99;
-    --text-dim: #555A64;
-
-    /* Dynamic Primary Accent Variables (Updated by Theme / Android Material You) */
-    --accent: #5EA2FF;
-    --accent-rgb: 94, 162, 255;
-    --accent-soft: rgba(94, 162, 255, 0.14);
-    --accent-border: rgba(94, 162, 255, 0.38);
-
-    --red: #FF453A;
-    --red-soft: rgba(255, 69, 58, 0.14);
-    --green: #32D74B;
-    --radius-lg: 22px;
-    --radius-md: 15px;
-    --radius-sm: 11px;
-    --safe-top: env(safe-area-inset-top, 12px);
-    --safe-bottom: env(safe-area-inset-bottom, 12px);
+    --bg: #11100e;
+    --card: #1a1815;
+    --card-2: #221f1b;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #f5f5f4;
+    --muted: #a8a29e;
+    --dim: #78716c;
+    --accent: #d4a853;
+    --accent-soft: rgba(212, 168, 83, 0.16);
+    --green: #4ade80;
+    --blue: #38bdf8;
+    --red: #f87171;
   }
-
-  * {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
-
-  html, body {
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  input { user-select: auto; }
+  body {
     margin: 0;
-    padding: 0;
-    background-color: var(--bg);
+    padding: 0 0 84px 0;
+    background: var(--bg);
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
-    line-height: 1.42;
-    overflow-x: hidden;
-    -webkit-font-smoothing: antialiased;
+    line-height: 1.4;
   }
 
-  .ambient-bg {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background:
-      radial-gradient(circle at 18% 8%, rgba(var(--accent-rgb), 0.08) 0%, transparent 46%),
-      radial-gradient(circle at 85% 38%, rgba(255, 255, 255, 0.03) 0%, transparent 48%),
-      radial-gradient(circle at 50% 92%, rgba(var(--accent-rgb), 0.05) 0%, transparent 50%);
-    transition: background 0.35s ease;
-  }
-
-  .app-shell {
-    position: relative;
-    z-index: 1;
-    max-width: 480px;
-    margin: 0 auto;
-    min-height: 100vh;
-    padding: calc(var(--safe-top) + 6px) 14px calc(var(--safe-bottom) + 96px);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .glass {
-    background: var(--glass);
-    backdrop-filter: blur(28px) saturate(150%);
-    -webkit-backdrop-filter: blur(28px) saturate(150%);
-    border: 0.5px solid var(--border-subtle);
-    border-top-color: var(--border-top);
-    border-radius: var(--radius-lg);
-  }
-
-  .header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    padding-top: 6px;
-    padding-bottom: 4px;
-    background: linear-gradient(to bottom, rgba(7, 8, 10, 0.92) 70%, rgba(7, 8, 10, 0));
-  }
-
-  .header-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-  }
-
-  .brand-area {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    cursor: pointer;
-  }
-
-  .brand-name {
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: -0.4px;
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .codec-sub {
-    font-size: 12px;
-    color: var(--text-sec);
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .codec-tag {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .icon-pill-btn {
-    height: 36px;
-    padding: 0 13px;
-    border-radius: 18px;
-    background: var(--glass);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 0.5px solid var(--border-subtle);
-    border-top-color: var(--border-top);
-    color: var(--text);
-    font-size: 12.5px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    transition: all 0.18s ease;
-  }
-
-  .icon-pill-btn:active {
-    transform: scale(0.96);
-  }
-
-  .icon-pill-btn.active {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent);
-  }
-
-  .status-pill {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 9px 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.055);
-    backdrop-filter: blur(28px);
-    -webkit-backdrop-filter: blur(28px);
-    border: 0.5px solid var(--border-subtle);
-    border-top-color: var(--border-top);
-    font-size: 12px;
-    cursor: pointer;
-  }
-
-  .status-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--text-sec);
-    white-space: nowrap;
-  }
-
-  .live-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 8px rgba(50, 215, 75, 0.55);
-    flex-shrink: 0;
-  }
-
-  .live-dot.sleep {
-    background: var(--accent);
-    box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.45);
-  }
-
-  .mini-vu-wrap {
-    flex: 1;
-    max-width: 120px;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .mini-vu-track {
-    height: 2.5px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .mini-vu-fill {
-    height: 100%;
-    width: 45%;
-    background: linear-gradient(90deg, rgba(255,255,255,0.65) 0%, var(--accent) 85%, var(--red) 100%);
-    border-radius: 2px;
-    transition: width 0.08s linear;
-  }
-
-  .tab-page {
-    display: none;
-    flex-direction: column;
-    gap: 12px;
-    animation: fadeIn 0.22s ease;
-  }
-
-  .tab-page.active {
-    display: flex;
-  }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  .card {
-    padding: 15px;
-  }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .card-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text);
-    letter-spacing: -0.1px;
-  }
-
-  .card-sub {
-    font-size: 12px;
-    color: var(--text-sec);
-  }
-
-  .seg-row {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .seg-row::-webkit-scrollbar { display: none; }
-
-  .seg-btn {
-    padding: 6px 11px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 0.5px solid rgba(255, 255, 255, 0.06);
-    color: var(--text-sec);
-    font-size: 11.5px;
-    font-weight: 500;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: all 0.16s ease;
-  }
-
-  .seg-btn.active {
-    background: rgba(255, 255, 255, 0.13);
-    color: var(--text);
-    border-color: rgba(255, 255, 255, 0.2);
-  }
-
-  .seg-btn.accent.active {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-color: var(--accent-border);
-  }
-
-  .canvas-box {
-    position: relative;
-    width: 100%;
-    height: 220px;
-    border-radius: var(--radius-md);
-    background: rgba(0, 0, 0, 0.32);
-    border: 0.5px solid rgba(255, 255, 255, 0.06);
-    overflow: hidden;
-  }
-
-  .canvas-box canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .band-strip {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    padding: 2px 0 4px;
-    scrollbar-width: none;
-  }
-  .band-strip::-webkit-scrollbar { display: none; }
-
-  .band-chip {
-    min-width: 54px;
-    padding: 7px 6px;
-    border-radius: 13px;
-    background: rgba(255, 255, 255, 0.035);
-    border: 0.5px solid rgba(255, 255, 255, 0.06);
-    text-align: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: all 0.15s ease;
-  }
-
-  .band-chip.modified {
-    border-color: var(--accent-border);
-  }
-
-  .band-chip.selected {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-  }
-
-  .band-chip .b-num {
-    font-size: 9.5px;
-    color: var(--text-dim);
-    margin-bottom: 1px;
-  }
-
-  .band-chip .f-lbl {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .band-chip .g-lbl {
-    font-size: 10.5px;
-    color: var(--text-sec);
-    margin-top: 1px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .band-chip.selected .b-num,
-  .band-chip.selected .f-lbl,
-  .band-chip.selected .g-lbl {
-    color: var(--accent);
-  }
-
-  .slider-group {
-    display: flex;
-    flex-direction: column;
-    gap: 13px;
-  }
-
-  .slider-item {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .slider-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 12.5px;
-  }
-
-  .slider-name {
-    color: var(--text-sec);
-  }
-
-  .slider-val {
-    color: var(--text);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .slider-val.accent {
-    color: var(--accent);
-  }
-
-  .slider-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .step-btn {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.055);
-    border: 0.5px solid rgba(255, 255, 255, 0.1);
-    color: var(--text);
-    font-size: 15px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  .step-btn:active {
-    background: rgba(255, 255, 255, 0.14);
-  }
-
-  input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 4px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.12);
-    outline: none;
-  }
-
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: #F2F3F5;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
-    cursor: pointer;
-    transition: transform 0.1s ease, background 0.15s ease;
-  }
-
-  input[type="range"]:active::-webkit-slider-thumb {
-    transform: scale(1.15);
-    background: var(--accent);
-  }
-
-  .switch {
-    position: relative;
-    display: inline-block;
-    width: 44px;
-    height: 26px;
-    flex-shrink: 0;
-  }
-
-  .switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-  }
-
-  .switch-track {
-    position: absolute;
-    inset: 0;
-    border-radius: 26px;
-    background: rgba(255, 255, 255, 0.12);
-    transition: background 0.22s ease;
-    cursor: pointer;
-  }
-
-  .switch-track::before {
-    content: "";
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    left: 3px;
-    top: 3px;
-    border-radius: 50%;
-    background: #F2F3F5;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
-    transition: transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
-  }
-
-  .switch input:checked + .switch-track {
-    background: var(--accent);
-  }
-
-  .switch input:checked + .switch-track::before {
-    transform: translateX(18px);
-  }
-
-  .swatch-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .swatch-btn {
-    padding: 9px 10px;
-    border-radius: var(--radius-sm);
-    background: rgba(255, 255, 255, 0.04);
-    border: 0.5px solid rgba(255, 255, 255, 0.08);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: all 0.16s ease;
-  }
-
-  .swatch-btn.active {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .swatch-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    border: 1.5px solid rgba(255, 255, 255, 0.35);
-  }
-
-  .lock-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(50, 215, 75, 0.12);
-    border: 0.5px solid rgba(50, 215, 75, 0.32);
-    color: var(--green);
-    font-size: 11px;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .btn-soft {
-    width: 100%;
-    padding: 12px 14px;
-    border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.06);
-    border: 0.5px solid rgba(255, 255, 255, 0.09);
-    border-top-color: rgba(255, 255, 255, 0.15);
-    color: var(--text);
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: all 0.16s ease;
-  }
-
-  .btn-soft:active {
-    transform: scale(0.98);
-    background: rgba(255, 255, 255, 0.11);
-  }
-
-  .btn-soft.accent {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent);
-  }
-
-  .log-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 245px;
-    overflow-y: auto;
-  }
-
-  .log-item {
-    padding: 10px 12px;
-    border-radius: var(--radius-sm);
-    background: rgba(0, 0, 0, 0.28);
-    border: 0.5px solid rgba(255, 255, 255, 0.05);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .log-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-  }
-
-  .chip-tag {
-    padding: 2px 7px;
-    border-radius: 6px;
-    font-weight: 600;
-    font-size: 10.5px;
-  }
-
-  .chip-bt {
-    background: rgba(255, 255, 255, 0.09);
-    color: var(--text);
-  }
-
-  .chip-s3 {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .chip-err {
-    background: var(--red-soft);
-    color: var(--red);
-  }
-
-  .log-msg {
-    font-size: 12.5px;
-    color: var(--text);
-  }
-
-  .bottom-dock-wrap {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    padding: 8px 14px calc(var(--safe-bottom) + 8px);
-    background: linear-gradient(to top, rgba(7, 8, 10, 0.94) 55%, rgba(7, 8, 10, 0));
-    pointer-events: none;
-  }
-
-  .bottom-dock {
-    max-width: 452px;
-    margin: 0 auto;
-    height: 62px;
-    padding: 0 8px;
-    border-radius: 31px;
-    background: rgba(24, 26, 32, 0.72);
-    backdrop-filter: blur(32px) saturate(180%);
-    -webkit-backdrop-filter: blur(32px) saturate(180%);
-    border: 0.5px solid rgba(255, 255, 255, 0.08);
-    border-top-color: rgba(255, 255, 255, 0.16);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    align-items: center;
-    pointer-events: auto;
-  }
-
-  .dock-item {
-    position: relative;
-    height: 50px;
-    border: none;
-    background: transparent;
-    color: var(--text-dim);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    cursor: pointer;
-    border-radius: 22px;
-    transition: color 0.18s ease, transform 0.15s ease;
-  }
-
-  .dock-item:active {
-    transform: scale(0.92);
-  }
-
-  .dock-item.active {
-    color: var(--text);
-  }
-
-  .dock-item.active svg {
-    stroke: var(--accent);
-  }
-
-  .dock-item span {
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: 0.1px;
-  }
-
-  .dock-item.active span {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  .dock-badge {
-    position: absolute;
-    top: 5px;
-    right: 18px;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    background: var(--red);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(255, 69, 58, 0.5);
-  }
-
-  .sheet-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    background: rgba(0, 0, 0, 0.55);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    display: none;
-    align-items: flex-end;
-    justify-content: center;
-  }
-
-  .sheet-backdrop.open {
-    display: flex;
-  }
-
-  .sheet-panel {
-    width: 100%;
-    max-width: 480px;
-    padding: 12px 18px calc(var(--safe-bottom) + 20px);
-    border-radius: 26px 26px 0 0;
-    background: rgba(24, 26, 32, 0.9);
-    backdrop-filter: blur(36px) saturate(180%);
-    -webkit-backdrop-filter: blur(36px) saturate(180%);
-    border-top: 0.5px solid rgba(255, 255, 255, 0.18);
-    animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  @keyframes slideUp {
-    from { transform: translateY(100%); }
-    to { transform: translateY(0); }
-  }
-
-  .sheet-handle {
-    width: 36px;
-    height: 4px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.2);
-    margin: 0 auto 14px;
-  }
-
-  .preset-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .preset-card {
-    padding: 12px;
-    border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.045);
-    border: 0.5px solid rgba(255, 255, 255, 0.07);
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .preset-card.active {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
-  }
-
-  .preset-card .p-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text);
-  }
-
-  .preset-card.active .p-title {
-    color: var(--accent);
-  }
-
-  .preset-card .p-desc {
-    font-size: 11px;
-    color: var(--text-sec);
-    margin-top: 2px;
-  }
-
-  .toast {
-    position: fixed;
-    top: calc(var(--safe-top) + 64px);
-    left: 50%;
-    transform: translateX(-50%) translateY(-10px);
-    z-index: 50;
-    padding: 9px 16px;
-    border-radius: 999px;
-    background: rgba(28, 30, 36, 0.92);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 0.5px solid rgba(255, 255, 255, 0.16);
-    color: var(--text);
-    font-size: 12.5px;
-    font-weight: 500;
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-  }
-
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-</style>
-</head>
-<body>
-<div class="ambient-bg"></div>
-<div id="androidAccentProbe" style="display:none; color: AccentColor;"></div>
-
-<div class="app-shell">
-  <header class="header">
-    <div class="header-row">
-      <div class="brand-area" onclick="openSheet('codecSheet')">
-        <div class="brand-name">Orin Acoustic</div>
-        <div class="codec-sub">
-          <span class="codec-tag" id="hdrCodec">LDAC 96kHz • 32-bit</span>
-          <span>•</span>
-          <span id="hdrSync">Đồng bộ 1:1</span>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button class="icon-pill-btn" onclick="openSheet('presetSheet')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
-          <span id="hdrPresetName">Bass & Vocal</span>
-        </button>
-        <button class="icon-pill-btn" id="btnBypass" onclick="toggleBypass()">Bypass</button>
-      </div>
-    </div>
-
-    <div class="status-pill" onclick="openSheet('codecSheet')">
-      <div class="status-left">
-        <span class="live-dot" id="liveDot"></span>
-        <span id="teleText">Chưa kết nối mạch • DSP --% • --°C</span>
-      </div>
-      <div class="mini-vu-wrap">
-        <div class="mini-vu-track"><div class="mini-vu-fill" id="vuL"></div></div>
-        <div class="mini-vu-track"><div class="mini-vu-fill" id="vuR"></div></div>
-      </div>
-    </div>
-  </header>
-
-  <!-- TAB 1: ÂM SẮC -->
-  <main class="tab-page active" id="tab-eq">
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Đáp tuyến 30-Band PEQ</div>
-          <div class="card-sub" id="eqBandInfo">Băng 5/30 • 63 Hz • +2.5 dB • Q 1.6</div>
-        </div>
-        <div class="seg-row">
-          <button class="seg-btn active" id="btnRta" onclick="toggleLayer('rta')">RTA</button>
-          <button class="seg-btn" id="btnPhase" onclick="toggleLayer('phase')">Pha</button>
-          <button class="seg-btn" id="btnWater" onclick="toggleLayer('waterfall')">Thác 3D</button>
-        </div>
-      </div>
-
-      <div class="seg-row" style="margin-bottom: 10px;">
-        <button class="seg-btn accent active" onclick="setZoom('all', this)">Toàn dải (20–20k)</button>
-        <button class="seg-btn accent" onclick="setZoom('bass', this)">15 thanh đầu (20–800Hz)</button>
-        <button class="seg-btn accent" onclick="setZoom('high', this)">15 thanh sau (800–20kHz)</button>
-      </div>
-
-      <div class="canvas-box">
-        <canvas id="peqCanvas"></canvas>
-      </div>
-
-      <div class="card-sub" style="margin-top: 8px; display: flex; justify-content: space-between;">
-        <span>Kéo điểm trên biểu đồ hoặc chỉnh 3 thanh bên dưới</span>
-        <span style="color: var(--accent);">Stereo đồng pha</span>
-      </div>
-    </section>
-
-    <div class="band-strip" id="bandStrip"></div>
-
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title" id="fineTitle">Tinh chỉnh Băng 5 (63 Hz)</div>
-          <div class="card-sub" id="bandGroupHint">Nhóm 1–15 • Giới hạn tần số 20 Hz – 800 Hz</div>
-        </div>
-        <button class="seg-btn" onclick="resetCurrentBand()">Đặt về gốc</button>
-      </div>
-      <div class="slider-group">
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Tần số trung tâm (Freq)</span>
-            <span class="slider-val accent" id="valEqFreq">63 Hz</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="stepEqFreq(-1)">−</button>
-            <input type="range" id="slEqFreq" min="20" max="800" step="1" value="63" oninput="onEqFreqInput()">
-            <button class="step-btn" onclick="stepEqFreq(1)">+</button>
-          </div>
-        </div>
-
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Độ lợi (Gain)</span>
-            <span class="slider-val accent" id="valEqGain">+2.5 dB</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="stepEqGain(-0.5)">−</button>
-            <input type="range" id="slEqGain" min="-15" max="15" step="0.1" value="2.5" oninput="onEqSliderInput()">
-            <button class="step-btn" onclick="stepEqGain(0.5)">+</button>
-          </div>
-        </div>
-
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Độ rộng băng thông (Q)</span>
-            <span class="slider-val" id="valEqQ">1.60</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="stepEqQ(-0.1)">−</button>
-            <input type="range" id="slEqQ" min="0.4" max="10" step="0.1" value="1.6" oninput="onEqSliderInput()">
-            <button class="step-btn" onclick="stepEqQ(0.1)">+</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="glass card" id="schemaDynamicCard" style="display: none; border-color: var(--accent-border);">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Tăng cường hài âm trầm (Schema từ S3)</div>
-          <div class="card-sub">Tự động dựng từ khai báo firmware ESP32-S3</div>
-        </div>
-        <label class="switch"><input type="checkbox" checked onchange="haptic()"><span class="switch-track"></span></label>
-      </div>
-      <div class="slider-item">
-        <div class="slider-head">
-          <span class="slider-name">Cường độ hài bậc 2 (MaxxBass)</span>
-          <span class="slider-val accent" id="valSchemaHarm">35%</span>
-        </div>
-        <div class="slider-controls">
-          <button class="step-btn" onclick="adjustSimple('slSchemaHarm', -5, 'valSchemaHarm', '%')">−</button>
-          <input type="range" id="slSchemaHarm" min="0" max="100" step="1" value="35" oninput="updateSimple(this, 'valSchemaHarm', '%')">
-          <button class="step-btn" onclick="adjustSimple('slSchemaHarm', 5, 'valSchemaHarm', '%')">+</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- TAB 2: CẮT BASS -->
-  <main class="tab-page" id="tab-xover">
-    <section class="glass card">
-      <div class="card-header" style="margin-bottom: 10px;">
-        <div>
-          <div class="card-title">Cắt bass</div>
-          <div class="card-sub">Tự lưu vĩnh viễn & giữ nguyên khi đổi Preset hoặc Bypass</div>
-        </div>
-        <span class="lock-badge">
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          Đã khóa an toàn
-        </span>
-      </div>
-
-      <div class="canvas-box" style="height: 140px; margin-bottom: 14px;">
-        <canvas id="xoverCanvas"></canvas>
-      </div>
-
-      <div class="slider-group">
-        <div class="slider-item" style="padding: 11px 12px; border-radius: var(--radius-md); background: rgba(0,0,0,0.24); border: 0.5px solid var(--border-subtle);">
-          <div class="slider-head">
-            <span class="slider-name" style="color: var(--text); font-weight: 600;">Kênh R (Loa vệ tinh)</span>
-            <span class="slider-val accent" id="valFreqR">115 Hz</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="stepBassCut('R', -2)">−</button>
-            <input type="range" id="slFreqR" min="0" max="160" step="1" value="115" oninput="onBassCutInput('R')">
-            <button class="step-btn" onclick="stepBassCut('R', 2)">+</button>
-          </div>
-          <div class="card-sub" id="subStatusR" style="color: var(--accent);">Đang cắt toàn bộ dải bass dưới 115 Hz</div>
-        </div>
-
-        <div class="slider-item" style="padding: 11px 12px; border-radius: var(--radius-md); background: rgba(0,0,0,0.24); border: 0.5px solid var(--border-subtle);">
-          <div class="slider-head">
-            <span class="slider-name" style="color: var(--text); font-weight: 600;">Kênh L (Loa chính)</span>
-            <span class="slider-val" id="valFreqL">0 Hz</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="stepBassCut('L', -2)">−</button>
-            <input type="range" id="slFreqL" min="0" max="160" step="1" value="0" oninput="onBassCutInput('L')">
-            <button class="step-btn" onclick="stepBassCut('L', 2)">+</button>
-          </div>
-          <div class="card-sub" id="subStatusL">0 Hz • Đang đánh toàn dải trầm (Không cắt)</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Độ dốc cắt & Đối xứng 2 kênh</div>
-          <div class="card-sub">Dùng khi đã hoàn thiện cặp loa đối xứng</div>
-        </div>
-        <button class="icon-pill-btn" id="btnLinkLR" onclick="toggleLinkLR()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-          <span>Khóa R = L</span>
-        </button>
-      </div>
-      <div class="slider-group">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <span class="slider-name" style="font-size: 12.5px;">Độ dốc bộ lọc cắt bass</span>
-          <div class="seg-row">
-            <button class="seg-btn accent" id="slope12" onclick="setSlope(12)">12 dB/oct</button>
-            <button class="seg-btn accent active" id="slope24" onclick="setSlope(24)">24 dB/oct (Chuẩn)</button>
-          </div>
-        </div>
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Bù độ nhạy loa vệ tinh (Trim R)</span>
-            <span class="slider-val" id="valTrimR">+1.5 dB</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="adjustSimple('slTrimR', -0.5, 'valTrimR', ' dB', true); drawXover();">−</button>
-            <input type="range" id="slTrimR" min="-12" max="6" step="0.5" value="1.5" oninput="updateSimple(this, 'valTrimR', ' dB', true); drawXover();">
-            <button class="step-btn" onclick="adjustSimple('slTrimR', 0.5, 'valTrimR', ' dB', true); drawXover();">+</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- TAB 3: KHÔNG GIAN -->
-  <main class="tab-page" id="tab-space">
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Sân khấu âm thanh 2D</div>
-          <div class="card-sub" id="spaceSummary">Độ rộng 115% • Cân bằng 0%</div>
-        </div>
-        <button class="seg-btn" onclick="resetSpace()">Tâm chuẩn</button>
-      </div>
-      <div class="canvas-box" style="height: 245px;">
-        <canvas id="spaceCanvas"></canvas>
-      </div>
-      <div class="card-sub" style="margin-top: 8px; text-align: center;">
-        Kéo điểm phát sáng theo chiều ngang để chỉnh Balance, kéo dọc để mở rộng sân khấu Stereo
-      </div>
-    </section>
-
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Âm hình & Bù trầm động AVRCP</div>
-          <div class="card-sub">Tự đồng bộ mức âm lượng từ điện thoại</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="swLoudness" checked onchange="haptic()"><span class="switch-track"></span></label>
-      </div>
-      <div class="slider-group">
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Hòa âm không gian (Crossfeed)</span>
-            <span class="slider-val" id="valCrossfeed">20%</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="adjustSimple('slCrossfeed', -5, 'valCrossfeed', '%'); drawSpace();">−</button>
-            <input type="range" id="slCrossfeed" min="0" max="60" step="1" value="20" oninput="updateSimple(this, 'valCrossfeed', '%'); drawSpace();">
-            <button class="step-btn" onclick="adjustSimple('slCrossfeed', 5, 'valCrossfeed', '%'); drawSpace();">+</button>
-          </div>
-        </div>
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Âm lượng điện thoại (AVRCP)</span>
-            <span class="slider-val accent" id="valAvrcp">55% (Bù +3.2 dB Sub)</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="stepAvrcp(-5)">−</button>
-            <input type="range" id="slAvrcp" min="5" max="100" step="1" value="55" oninput="onAvrcpInput()">
-            <button class="step-btn" onclick="stepAvrcp(5)">+</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- TAB 4: ĐỘNG LỰC -->
-  <main class="tab-page" id="tab-dyn">
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Bảo vệ màng loa (Sub-Bass Limiter)</div>
-          <div class="card-sub" id="limSub">Ngưỡng chặn -2.0 dBFS • Bảo vệ củ Bass 5.25"</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="swLimiter" checked onchange="drawLimiter()"><span class="switch-track"></span></label>
-      </div>
-      <div class="canvas-box" style="height: 165px;">
-        <canvas id="limCanvas"></canvas>
-      </div>
-      <div class="slider-group" style="margin-top: 12px;">
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Ngưỡng giới hạn (Ceiling)</span>
-            <span class="slider-val accent" id="valLimCeil">-2.0 dB</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="adjustSimple('slLimCeil', -0.5, 'valLimCeil', ' dB'); drawLimiter();">−</button>
-            <input type="range" id="slLimCeil" min="-12" max="-0.2" step="0.2" value="-2.0" oninput="updateSimple(this, 'valLimCeil', ' dB'); drawLimiter();">
-            <button class="step-btn" onclick="adjustSimple('slLimCeil', 0.5, 'valLimCeil', ' dB'); drawLimiter();">+</button>
-          </div>
-        </div>
-        <div class="slider-item">
-          <div class="slider-head">
-            <span class="slider-name">Đồng bộ khoảng cách loa vệ tinh (Delay R)</span>
-            <span class="slider-val" id="valDelay">0.45 ms (154 mm)</span>
-          </div>
-          <div class="slider-controls">
-            <button class="step-btn" onclick="stepDelay(-0.05)">−</button>
-            <input type="range" id="slDelay" min="0" max="5.0" step="0.05" value="0.45" oninput="onDelayInput()">
-            <button class="step-btn" onclick="stepDelay(0.05)">+</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Biểu đồ pha Stereo (Goniometer)</div>
-          <div class="card-sub">Giám sát độ gọn dải trầm & tách kênh L/R</div>
-        </div>
-        <span class="card-sub" style="color: var(--green);">Tương quan +0.92</span>
-      </div>
-      <div class="canvas-box" style="height: 170px;">
-        <canvas id="gonioCanvas"></canvas>
-      </div>
-    </section>
-  </main>
-
-  <!-- TAB 5: HỆ THỐNG -->
-  <main class="tab-page" id="tab-sys">
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Tông màu chủ đạo</div>
-          <div class="card-sub" id="themeStatusText">Tự động đồng bộ theo màu hệ thống Android</div>
-        </div>
-      </div>
-      <div class="swatch-grid" id="themeGrid"></div>
-      <div id="androidSimRow" style="margin-top: 10px; padding-top: 10px; border-top: 0.5px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-        <span class="card-sub" style="font-size: 11px;">Thử màu hình nền:</span>
-        <div class="seg-row">
-          <button class="seg-btn accent active" onclick="setAndroidWallpaperTone('#5EA2FF', '94, 162, 255', this)">Pixel Xanh</button>
-          <button class="seg-btn accent" onclick="setAndroidWallpaperTone('#6EE7B7', '110, 231, 183', this)">Sage Lá</button>
-          <button class="seg-btn accent" onclick="setAndroidWallpaperTone('#C4B5FD', '196, 181, 253', this)">Tím Nhạt</button>
-          <button class="seg-btn accent" onclick="setAndroidWallpaperTone('#FDBA74', '253, 186, 116', this)">Cam Đất</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Hộp đen nhật ký lỗi (Lưu trên máy)</div>
-          <div class="card-sub">Hợp nhất từ ESP32 BT & ESP32-S3 (16MB Flash)</div>
-        </div>
-        <button class="seg-btn" onclick="copyLogs()">Sao chép</button>
-      </div>
-      <div class="seg-row" style="margin-bottom: 10px;">
-        <button class="seg-btn accent active" onclick="filterLogs('ALL', this)">Tất cả</button>
-        <button class="seg-btn accent" onclick="filterLogs('BT', this)">ESP32 BT</button>
-        <button class="seg-btn accent" onclick="filterLogs('S3', this)">ESP32-S3</button>
-        <button class="seg-btn" onclick="clearLogs()">Xóa nhật ký</button>
-      </div>
-      <div class="log-list" id="logList"></div>
-    </section>
-
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Cập nhật Firmware OTA</div>
-          <div class="card-sub">Wi-Fi tắt 100% khi nghe nhạc để giữ chip mát</div>
-        </div>
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <button class="btn-soft accent" onclick="triggerOta('DSP')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          <span>Cập nhật DSP</span>
-        </button>
-        <button class="btn-soft" onclick="triggerOta('BT')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
-          <span>Cập nhật Bluetooth</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="glass card">
-      <div class="card-header">
-        <div>
-          <div class="card-title">Kho tín hiệu đo loa (16MB Flash)</div>
-          <div class="card-sub">Phát trực tiếp từ Flash S3 qua DMA (0% CPU)</div>
-        </div>
-      </div>
-      <div class="seg-row" style="margin-bottom: 12px;">
-        <button class="seg-btn accent" id="sigPink" onclick="toggleTestSignal('pink', this)">Pink Noise</button>
-        <button class="seg-btn accent" id="sigSweep" onclick="toggleTestSignal('sweep', this)">Quét tần 20–20k</button>
-        <button class="seg-btn accent" id="sigChime" onclick="playBootChime()">Thử âm báo Hi-Res</button>
-      </div>
-      <div style="border-top: 0.5px solid var(--border-subtle); padding-top: 12px; display: flex; justify-content: space-between; align-items: center;">
-        <div>
-          <div class="card-title" style="font-size: 13px;">Thử nghiệm UI Schema tự động</div>
-          <div class="card-sub">Mô phỏng thêm chức năng mới trên S3 không sửa App</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="swSchemaDemo" onchange="toggleSchemaDemo()"><span class="switch-track"></span></label>
-      </div>
-    </section>
-  </main>
-</div>
-
-<div class="bottom-dock-wrap">
-  <nav class="bottom-dock">
-    <button class="dock-item active" data-tab="eq" onclick="switchTab('eq', this)">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
-      <span>Âm sắc</span>
-    </button>
-    <button class="dock-item" data-tab="xover" onclick="switchTab('xover', this)">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 17c4 0 6-10 10-10h8"/><path d="M3 7h8c4 0 6 10 10 10"/></svg>
-      <span>Cắt bass</span>
-    </button>
-    <button class="dock-item" data-tab="space" onclick="switchTab('space', this)">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>
-      <span>Không gian</span>
-    </button>
-    <button class="dock-item" data-tab="dyn" onclick="switchTab('dyn', this)">
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      <span>Động lực</span>
-    </button>
-    <button class="dock-item" data-tab="sys" onclick="switchTab('sys', this)">
-      <span class="dock-badge" id="logBadge">2</span>
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="12" y2="17"/></svg>
-      <span>Hệ thống</span>
-    </button>
-  </nav>
-</div>
-
-<div class="sheet-backdrop" id="presetSheet" onclick="closeSheetOnBg(event, 'presetSheet')">
-  <div class="sheet-panel">
-    <div class="sheet-handle"></div>
-    <div class="card-header">
-      <div>
-        <div class="card-title">Cấu hình âm thanh (NVS Flash)</div>
-        <div class="card-sub">Đổi cấu hình sẽ giữ nguyên mức Cắt bass bảo vệ loa</div>
-      </div>
-      <button class="seg-btn accent" onclick="saveCurrentPreset()">Lưu vào Flash</button>
-    </div>
-    <div class="preset-grid" id="presetGrid"></div>
-  </div>
-</div>
-
-<div class="sheet-backdrop" id="codecSheet" onclick="closeSheetOnBg(event, 'codecSheet')">
-  <div class="sheet-panel">
-    <div class="sheet-handle"></div>
-    <div class="card-header">
-      <div>
-        <div class="card-title">Mô phỏng trạng thái đồng bộ 2 mạch</div>
-        <div class="card-sub">Thử đổi chuẩn phát từ điện thoại để xem phản ứng của S3</div>
-      </div>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 8px;">
-      <button class="btn-soft accent" onclick="setCodecMode('LDAC')">Android LDAC 96kHz / 32-bit (64 BCK/WS)</button>
-      <button class="btn-soft" onclick="setCodecMode('AAC')">iPhone AAC 44.1kHz / 16-bit (32 BCK/WS)</button>
-      <button class="btn-soft" onclick="setCodecMode('SBC')">Android cũ SBC 48kHz / 16-bit (32 BCK/WS)</button>
-      <button class="btn-soft" onclick="setCodecMode('PAUSE')">Tạm dừng nhạc > 1.5s (Auto-Mute DAC & Ngủ DSP)</button>
-    </div>
-  </div>
-</div>
-
-<div class="sheet-backdrop" id="otaSheet" onclick="closeSheetOnBg(event, 'otaSheet')">
-  <div class="sheet-panel">
-    <div class="sheet-handle"></div>
-    <div class="card-title" id="otaTitle" style="margin-bottom: 4px;">Đang kích hoạt Wi-Fi OTA...</div>
-    <div class="card-sub" id="otaDesc" style="margin-bottom: 14px;">S3 đã tạm khóa DAC êm ái và mở trạm phát Wi-Fi cục bộ.</div>
-    <div class="mini-vu-track" style="height: 6px; margin-bottom: 10px;">
-      <div class="mini-vu-fill" id="otaBar" style="width: 0%; background: var(--accent);"></div>
-    </div>
-    <div class="card-sub" id="otaPct" style="text-align: right;">0%</div>
-  </div>
-</div>
-
-<div class="toast" id="toast"></div>
-
-<script>
-  const DEFAULT_FREQS = [
-    25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200,
-    250, 315, 400, 500, 630,
-    800, 1000, 1250, 1600, 2000,
-    2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000
-  ];
-
-  const THEMES = [
-    { id: 'android', name: 'Theo Android', hex: '#5EA2FF', rgb: '94, 162, 255', gradient: 'conic-gradient(#5EA2FF, #6EE7B7, #C4B5FD, #FDBA74, #5EA2FF)' },
-    { id: 'amber',   name: 'Hổ phách',     hex: '#F5A623', rgb: '245, 166, 35' },
-    { id: 'ice',     name: 'Xanh băng',    hex: '#38BDF8', rgb: '56, 189, 248' },
-    { id: 'emerald', name: 'Ngọc lục bảo', hex: '#34D399', rgb: '52, 211, 153' },
-    { id: 'violet',  name: 'Oải hương',    hex: '#A78BFA', rgb: '167, 139, 250' },
-    { id: 'silver',  name: 'Bạc thuần',    hex: '#E2E8F0', rgb: '226, 232, 240' }
-  ];
-
-  const PRESETS = [
-    { name: "Bass & Vocal", desc: "Trầm sâu gọn, giọng ấm", gains: [0,0.5,1.5,2.2,2.5,2.0,0.5,0,-0.5,-1.0,-1.2,-1.4,-1.2,-0.8,-0.4,0,0,0.3,0.4,0.2,-0.5,-0.5,0,0,0,-0.4,-0.3,0.5,1.2,1.5] },
-    { name: "Tham chiếu phẳng", desc: "Đáp tuyến mộc 0 dB", gains: new Array(30).fill(0) },
-    { name: "Loa vệ tinh R", desc: "Sáng rõ trung cao", gains: [0,0,1.0,1.8,2.0,1.5,0.4,0,-0.4,-0.8,-1.0,-1.0,-0.6,0,0.3,0.5,0.8,0.8,0.5,0,0,-0.3,0,0.4,0.8,1.0,0.8,0.4,0,0] },
-    { name: "Acoustic / Bolero", desc: "Nổi bật trung âm & nhạc cụ", gains: [0,0,0.5,1.2,1.5,0.8,-0.4,-0.8,-1.2,-1.4,-1.0,-0.4,0.2,0.8,1.2,1.6,1.8,1.6,1.2,0.6,0.2,-0.4,0,0.6,1.2,1.5,1.2,0.6,0.2,0] },
-    { name: "Nghe đêm dịu", desc: "Giảm chói, giữ ấm ở mức nhỏ", gains: [0.5,1.2,2.0,2.5,2.2,1.4,0.5,0,-0.5,-0.8,-0.8,-0.6,-0.4,0,0,0,-0.3,-0.6,-0.8,-1.0,-1.2,-1.4,-1.5,-1.8,-2.0,-2.2,-2.5,-2.8,-3.0,-3.2] },
-    { name: "Tùy chỉnh 1", desc: "Lưu trong NVS Flash", gains: [0,0,1.0,1.5,1.5,1.0,0,0,0,-0.5,-0.5,0,0,0,0,0,0,0,0,0,0,0,0,0.5,0.5,1.0,1.0,0.5,0,0] }
-  ];
-
-  let bands = PRESETS[0].gains.map((g, i) => ({ freq: DEFAULT_FREQS[i], gain: g, q: 1.6 }));
-  let selectedBand = 4;
-  let activePresetIdx = 0;
-  let activeThemeId = 'android';
-  let bypassOn = false;
-  let layers = { rta: true, phase: false, waterfall: false };
-  let zoomRange = { min: 20, max: 20000 };
-
-  let bassCut = { R: 115, L: 0, slope: 24, linkLR: false };
-  try {
-    const savedCut = JSON.parse(localStorage.getItem('orin_bass_cut_v1') || 'null');
-    if (savedCut && typeof savedCut.R === 'number' && typeof savedCut.L === 'number') {
-      bassCut = Object.assign(bassCut, savedCut);
-    }
-    const savedTheme = localStorage.getItem('orin_theme_v1');
-    if (savedTheme) activeThemeId = savedTheme;
-    const savedBands = JSON.parse(localStorage.getItem('orin_bands_v1') || 'null');
-    if (Array.isArray(savedBands) && savedBands.length === 30) bands = savedBands;
-  } catch (_) {}
-
-  function persistCriticalState() {
-    try {
-      localStorage.setItem('orin_bass_cut_v1', JSON.stringify(bassCut));
-      localStorage.setItem('orin_theme_v1', activeThemeId);
-      localStorage.setItem('orin_bands_v1', JSON.stringify(bands));
-    } catch (_) {}
-  }
-
-  let spacePos = { x: 0, y: 0.3 };
-  let codecMode = 'LDAC';
-  let testSignal = null;
-  let rtaBars = new Array(30).fill(-52);
-  let waterfallHistory = [];
-
-  let logs = [
-    { id: 105, time: "15:18:04", chip: "S3", level: "INFO", msg: "Khóa an toàn Cắt bass: R=" + bassCut.R + "Hz, L=" + bassCut.L + "Hz (Bảo toàn vĩnh viễn)" },
-    { id: 104, time: "14:52:10", chip: "S3", level: "INFO", msg: "Khóa xung I2S Slave 96kHz/32-bit thành công (Độ trễ 2.6 ms)" },
-    { id: 103, time: "14:52:09", chip: "BT", level: "INFO", msg: "Bắt tay UART 921600bps: Đã chuyển sang LDAC 96kHz" },
-    { id: 102, time: "14:48:03", chip: "S3", level: "WARN", msg: "Tạm ngưng nhạc > 1.5s: Kích hoạt Zero-Detect Mute DAC & ngủ DSP (0.5% CPU)" },
-    { id: 101, time: "13:15:44", chip: "BT", level: "ERR",  msg: "Ghi nhận sụt áp nguồn 3.3V lúc khởi động trước đó (Đã tự phục hồi qua UART Heartbeat)" }
-  ];
-  let currentLogFilter = 'ALL';
-
-  function hexToRgbStr(hex) {
-    const clean = hex.replace('#', '');
-    if (clean.length !== 6) return '94, 162, 255';
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return `${r}, ${g}, ${b}`;
-  }
-
-  function getAccent() {
-    const st = getComputedStyle(document.documentElement);
-    return {
-      hex: st.getPropertyValue('--accent').trim() || '#5EA2FF',
-      rgb: st.getPropertyValue('--accent-rgb').trim() || '94, 162, 255'
-    };
-  }
-
-  function applyAccentVariables(hex, rgb) {
-    const root = document.documentElement;
-    root.style.setProperty('--accent', hex);
-    root.style.setProperty('--accent-rgb', rgb);
-    root.style.setProperty('--accent-soft', `rgba(${rgb}, 0.14)`);
-    root.style.setProperty('--accent-border', `rgba(${rgb}, 0.38)`);
-    drawPeq();
-    drawXover();
-    drawSpace();
-    drawLimiter();
-    drawGonio();
-  }
-
-  function probeSystemAndroidColor() {
-    try {
-      if (window.OrinAndroid && typeof window.OrinAndroid.getSystemAccentHex === 'function') {
-        const nativeHex = window.OrinAndroid.getSystemAccentHex();
-        if (nativeHex && nativeHex.startsWith('#') && nativeHex.length === 7) {
-          return { hex: nativeHex, rgb: hexToRgbStr(nativeHex), detected: true };
-        }
-      }
-      const probe = document.getElementById('androidAccentProbe');
-      const comp = getComputedStyle(probe).color;
-      const m = comp && comp.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      if (m) {
-        const r = parseInt(m[1], 10), g = parseInt(m[2], 10), b = parseInt(m[3], 10);
-        if (!(r === g && g === b)) {
-          const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
-          return { hex, rgb: `${r}, ${g}, ${b}`, detected: true };
-        }
-      }
-    } catch (_) {}
-    return { hex: '#5EA2FF', rgb: '94, 162, 255', detected: false };
-  }
-
-  function selectTheme(id) {
-    haptic(8);
-    activeThemeId = id;
-    persistCriticalState();
-    const t = THEMES.find(x => x.id === id) || THEMES[0];
-    const simRow = document.getElementById('androidSimRow');
-    if (id === 'android') {
-      const sys = probeSystemAndroidColor();
-      simRow.style.display = sys.detected ? 'none' : 'flex';
-      applyAccentVariables(sys.hex, sys.rgb);
-      document.getElementById('themeStatusText').textContent = sys.detected
-        ? 'Đã nhận màu chủ đạo trực tiếp từ hệ thống Android'
-        : 'Tự động đồng bộ màu Material You trên Android';
-    } else {
-      simRow.style.display = 'none';
-      applyAccentVariables(t.hex, t.rgb);
-      document.getElementById('themeStatusText').textContent = `Đang dùng tông màu cố định: ${t.name}`;
-    }
-    renderThemes();
-  }
-
-  function setAndroidWallpaperTone(hex, rgb, btn) {
-    haptic(6);
-    btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    applyAccentVariables(hex, rgb);
-    showToast(`Đã đồng bộ theo màu hình nền (${btn.textContent})`);
-  }
-
-  function renderThemes() {
-    const grid = document.getElementById('themeGrid');
-    grid.innerHTML = '';
-    THEMES.forEach(t => {
-      const btn = document.createElement('button');
-      btn.className = 'swatch-btn' + (t.id === activeThemeId ? ' active' : '');
-      const bg = t.gradient ? t.gradient : t.hex;
-      btn.innerHTML = `<span class="swatch-dot" style="background:${bg};"></span><span>${t.name}</span>`;
-      btn.onclick = () => selectTheme(t.id);
-      grid.appendChild(btn);
-    });
-  }
-
-  function haptic(ms = 8) {
-    try {
-      if (window.OrinAndroid && typeof window.OrinAndroid.vibrate === 'function') {
-        window.OrinAndroid.vibrate(ms);
-        return;
-      }
-      if (navigator.vibrate) navigator.vibrate(ms);
-    } catch (_) {}
-  }
-
-  function showToast(msg) {
-    const t = document.getElementById('toast');
-    t.textContent = msg;
-    t.classList.add('show');
-    clearTimeout(window._tTmr);
-    window._tTmr = setTimeout(() => t.classList.remove('show'), 2500);
-  }
-
-  function switchTab(tabId, btn) {
-    haptic(6);
-    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
-    document.getElementById('tab-' + tabId).classList.add('active');
-    document.querySelectorAll('.dock-item').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    if (tabId === 'sys') {
-      document.getElementById('logBadge').style.display = 'none';
-    }
-    requestAnimationFrame(() => {
-      drawPeq(); drawXover(); drawSpace(); drawLimiter(); drawGonio();
-    });
-  }
-
-  function openSheet(id) {
-    haptic(6);
-    if (id === 'presetSheet') renderPresets();
-    document.getElementById(id).classList.add('open');
-  }
-
-  function closeSheetOnBg(e, id) {
-    if (e.target.id === id) document.getElementById(id).classList.remove('open');
-  }
-
-  window.handleAndroidBack = function() {
-    const openModal = document.querySelector('.sheet-backdrop.open');
-    if (openModal) {
-      openModal.classList.remove('open');
-      return true;
-    }
-    return false;
-  };
-
-  function toggleBypass() {
-    haptic(10);
-    bypassOn = !bypassOn;
-    document.getElementById('btnBypass').classList.toggle('active', bypassOn);
-    showToast(bypassOn
-      ? "Bypass EQ: Nghe tiếng mộc (Vẫn giữ Cắt bass chống cháy loa)"
-      : "Đã bật lại toàn bộ bộ xử lý DSP");
-    drawPeq();
-  }
-
-  function toggleLayer(name) {
-    haptic(6);
-    layers[name] = !layers[name];
-    document.getElementById('btnRta').classList.toggle('active', layers.rta);
-    document.getElementById('btnPhase').classList.toggle('active', layers.phase);
-    document.getElementById('btnWater').classList.toggle('active', layers.waterfall);
-    drawPeq();
-  }
-
-  function setZoom(mode, btn) {
-    haptic(6);
-    btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    if (mode === 'all') zoomRange = { min: 20, max: 20000 };
-    else if (mode === 'bass') zoomRange = { min: 20, max: 800 };
-    else if (mode === 'high') zoomRange = { min: 800, max: 20000 };
-    drawPeq();
-  }
-
-  function fmtFreq(f) {
-    return f >= 1000 ? (f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + 'k' : (f % 1 === 0 ? f : f.toFixed(1));
-  }
-
-  function fmtFreqFull(f) {
-    return f >= 1000 ? `${(f / 1000).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1')} kHz` : `${Math.round(f)} Hz`;
-  }
-
-  function getBandFreqBounds(idx) {
-    return idx < 15
-      ? { min: 20, max: 800, step: 1, fineStep: 5, label: 'Nhóm 1–15 • Giới hạn tần số 20 Hz – 800 Hz' }
-      : { min: 800, max: 20000, step: 10, fineStep: 50, label: 'Nhóm 16–30 • Giới hạn tần số 800 Hz – 20 kHz' };
-  }
-
-  function renderBandStrip() {
-    const strip = document.getElementById('bandStrip');
-    strip.innerHTML = '';
-    bands.forEach((b, idx) => {
-      const chip = document.createElement('div');
-      const isMod = Math.abs(b.gain) >= 0.1 || b.freq !== DEFAULT_FREQS[idx];
-      chip.className = 'band-chip' + (idx === selectedBand ? ' selected' : '') + (isMod ? ' modified' : '');
-      chip.innerHTML = `<div class="b-num">#${idx + 1}</div><div class="f-lbl">${fmtFreq(b.freq)}</div><div class="g-lbl">${b.gain > 0 ? '+' : ''}${b.gain.toFixed(1)}</div>`;
-      chip.onclick = () => {
-        haptic(5);
-        selectBand(idx);
-      };
-      strip.appendChild(chip);
-    });
-  }
-
-  function selectBand(idx) {
-    selectedBand = idx;
-    const b = bands[idx];
-    const bounds = getBandFreqBounds(idx);
-    const slF = document.getElementById('slEqFreq');
-    slF.min = bounds.min;
-    slF.max = bounds.max;
-    slF.step = bounds.step;
-    slF.value = Math.max(bounds.min, Math.min(bounds.max, b.freq));
-
-    document.getElementById('slEqGain').value = b.gain;
-    document.getElementById('slEqQ').value = b.q;
-    document.getElementById('bandGroupHint').textContent = bounds.label;
-    updateEqLabels();
-    renderBandStrip();
-    drawPeq();
-  }
-
-  function updateEqLabels() {
-    const b = bands[selectedBand];
-    const fStr = fmtFreqFull(b.freq);
-    const gStr = `${b.gain > 0 ? '+' : ''}${b.gain.toFixed(1)} dB`;
-    document.getElementById('eqBandInfo').textContent = `Băng ${selectedBand + 1}/30 • ${fStr} • ${gStr} • Q ${b.q.toFixed(1)}`;
-    document.getElementById('fineTitle').textContent = `Tinh chỉnh Băng ${selectedBand + 1} (${fStr})`;
-    document.getElementById('valEqFreq').textContent = fStr;
-    document.getElementById('valEqGain').textContent = gStr;
-    document.getElementById('valEqQ').textContent = b.q.toFixed(2);
-  }
-
-  function onEqFreqInput() {
-    const bounds = getBandFreqBounds(selectedBand);
-    const val = Math.max(bounds.min, Math.min(bounds.max, parseFloat(document.getElementById('slEqFreq').value)));
-    bands[selectedBand].freq = val;
-    persistCriticalState();
-    updateEqLabels();
-    renderBandStrip();
-    drawPeq();
-  }
-
-  function stepEqFreq(dir) {
-    haptic(6);
-    const bounds = getBandFreqBounds(selectedBand);
-    const next = Math.max(bounds.min, Math.min(bounds.max, bands[selectedBand].freq + dir * bounds.fineStep));
-    bands[selectedBand].freq = next;
-    document.getElementById('slEqFreq').value = next;
-    persistCriticalState();
-    updateEqLabels();
-    renderBandStrip();
-    drawPeq();
-  }
-
-  function onEqSliderInput() {
-    const prev = bands[selectedBand].gain;
-    const next = parseFloat(document.getElementById('slEqGain').value);
-    if ((prev < 0 && next >= 0) || (prev > 0 && next <= 0) || next === 0) haptic(10);
-    bands[selectedBand].gain = next;
-    bands[selectedBand].q = parseFloat(document.getElementById('slEqQ').value);
-    persistCriticalState();
-    updateEqLabels();
-    renderBandStrip();
-    drawPeq();
-  }
-
-  function stepEqGain(delta) {
-    haptic(6);
-    bands[selectedBand].gain = Math.max(-15, Math.min(15, Math.round((bands[selectedBand].gain + delta) * 10) / 10));
-    document.getElementById('slEqGain').value = bands[selectedBand].gain;
-    persistCriticalState();
-    updateEqLabels();
-    renderBandStrip();
-    drawPeq();
-  }
-
-  function stepEqQ(delta) {
-    haptic(6);
-    bands[selectedBand].q = Math.max(0.4, Math.min(10, Math.round((bands[selectedBand].q + delta) * 10) / 10));
-    document.getElementById('slEqQ').value = bands[selectedBand].q;
-    persistCriticalState();
-    updateEqLabels();
-    renderBandStrip();
-    drawPeq();
-  }
-
-  function resetCurrentBand() {
-    haptic(10);
-    bands[selectedBand].freq = DEFAULT_FREQS[selectedBand];
-    bands[selectedBand].gain = 0;
-    bands[selectedBand].q = 1.6;
-    persistCriticalState();
-    selectBand(selectedBand);
-  }
-
-  let peqNodeCoords = [];
-  function drawPeq() {
-    const canvas = document.getElementById('peqCanvas');
-    if (!canvas || !canvas.offsetParent) return;
-    const acc = getAccent();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const W = rect.width, H = rect.height;
-    const padL = 30, padR = 12, padT = 14, padB = 22;
-    const pW = W - padL - padR, pH = H - padT - padB;
-    const minF = zoomRange.min, maxF = zoomRange.max;
-    const minDb = -18, maxDb = 18;
-
-    const fToX = f => padL + (Math.log10(Math.max(minF, Math.min(maxF, f)) / minF) / Math.log10(maxF / minF)) * pW;
-    const dbToY = db => padT + ((maxDb - Math.max(minDb, Math.min(maxDb, db))) / (maxDb - minDb)) * pH;
-
-    ctx.clearRect(0, 0, W, H);
-
-    if (minF < 800 && maxF > 800) {
-      const x800 = Math.round(fToX(800)) + 0.5;
-      ctx.save();
-      ctx.setLineDash([2, 3]);
-      ctx.strokeStyle = `rgba(${acc.rgb}, 0.25)`;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x800, padT); ctx.lineTo(x800, padT + pH); ctx.stroke();
-      ctx.restore();
-    }
-
-    if (layers.waterfall && waterfallHistory.length > 0) {
-      const rows = waterfallHistory.length;
-      const rowH = pH / 24;
-      for (let r = 0; r < rows; r++) {
-        const snap = waterfallHistory[r];
-        const y = padT + r * rowH;
-        for (let i = 0; i < 30; i++) {
-          const bf = bands[i].freq;
-          if (bf < minF || bf > maxF) continue;
-          const x = fToX(bf);
-          const intensity = Math.max(0, Math.min(1, (snap[i] + 60) / 55));
-          ctx.fillStyle = `rgba(${acc.rgb}, ${intensity * 0.16})`;
-          ctx.fillRect(x - 6, y, 12, rowH + 0.5);
-        }
-      }
-    }
-
-    ctx.lineWidth = 0.6;
-    ctx.font = '500 10px -apple-system, sans-serif';
-    [-12, -6, 0, 6, 12].forEach(db => {
-      const y = Math.round(dbToY(db)) + 0.5;
-      ctx.strokeStyle = db === 0 ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.05)';
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillStyle = db === 0 ? '#8A8F99' : '#555A64';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.fillText((db > 0 ? '+' : '') + db, padL - 6, y);
-    });
-
-    const ticks = [20, 50, 100, 250, 500, 800, 1500, 3000, 6000, 12000, 20000].filter(f => f >= minF && f <= maxF);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
-    ticks.forEach(f => {
-      const x = Math.round(fToX(f)) + 0.5;
-      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
-      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + pH); ctx.stroke();
-      ctx.fillStyle = f === 800 ? acc.hex : '#555A64';
-      ctx.fillText(fmtFreq(f), x, padT + pH + 6);
-    });
-
-    if (layers.rta && !bypassOn) {
-      const bw = Math.max(3, (pW / 30) * 0.55);
-      for (let i = 0; i < 30; i++) {
-        const bf = DEFAULT_FREQS[i];
-        if (bf < minF || bf > maxF) continue;
-        const x = fToX(bf) - bw / 2;
-        const norm = Math.max(0, Math.min(1, (rtaBars[i] + 62) / 58));
-        const bh = norm * pH;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
-        ctx.fillRect(x, padT + pH - bh, bw, bh);
-      }
-    }
-
-    const steps = 220;
-    const pts = [];
-    const phasePts = [];
-    for (let s = 0; s <= steps; s++) {
-      const f = minF * Math.pow(maxF / minF, s / steps);
-      let sumDb = 0;
-      let phaseShift = 0;
-      if (!bypassOn) {
-        for (let i = 0; i < 30; i++) {
-          const b = bands[i];
-          if (Math.abs(b.gain) < 0.05) continue;
-          const oct = Math.log2(f / b.freq);
-          const bwOct = 1.0 / b.q;
-          const resp = b.gain * Math.exp(-0.5 * Math.pow(oct / (bwOct * 0.55), 2));
-          sumDb += resp;
-          phaseShift += -oct * resp * 4.2;
-        }
-      }
-      pts.push({ x: fToX(f), y: dbToY(sumDb) });
-      phasePts.push({ x: fToX(f), y: dbToY(Math.max(-16, Math.min(16, phaseShift))) });
-    }
-
-    if (layers.phase && !bypassOn) {
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      phasePts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    const grad = ctx.createLinearGradient(0, padT, 0, padT + pH);
-    grad.addColorStop(0, bypassOn ? 'rgba(255,255,255,0.06)' : `rgba(${acc.rgb}, 0.20)`);
-    grad.addColorStop(1, `rgba(${acc.rgb}, 0.0)`);
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, padT + pH);
-    pts.forEach(p => ctx.lineTo(p.x, p.y));
-    ctx.lineTo(pts[pts.length - 1].x, padT + pH);
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    ctx.beginPath();
-    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-    ctx.strokeStyle = bypassOn ? '#555A64' : acc.hex;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    peqNodeCoords = [];
-    for (let i = 0; i < 30; i++) {
-      const b = bands[i];
-      if (b.freq < minF || b.freq > maxF) continue;
-      const nx = fToX(b.freq);
-      const ny = dbToY(bypassOn ? 0 : b.gain);
-      peqNodeCoords.push({ idx: i, x: nx, y: ny });
-
-      if (i === selectedBand) continue;
-      const isMod = Math.abs(b.gain) >= 0.1 || b.freq !== DEFAULT_FREQS[i];
-      ctx.beginPath();
-      ctx.arc(nx, ny, isMod ? 3.8 : 2.6, 0, Math.PI * 2);
-      ctx.fillStyle = isMod ? acc.hex : 'rgba(255,255,255,0.35)';
-      ctx.fill();
-    }
-
-    const sb = bands[selectedBand];
-    if (sb.freq >= minF && sb.freq <= maxF) {
-      const sx = fToX(sb.freq), sy = dbToY(bypassOn ? 0 : sb.gain);
-      ctx.beginPath();
-      ctx.arc(sx, sy, 11, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${acc.rgb}, 0.24)`;
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
-      ctx.fillStyle = acc.hex;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#07080A';
-      ctx.stroke();
-    }
-  }
-
-  (function bindPeqTouch() {
-    const canvas = document.getElementById('peqCanvas');
-    let dragging = false;
-
-    function pickAndMove(clientX, clientY, isStart) {
-      const rect = canvas.getBoundingClientRect();
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
-
-      if (isStart) {
-        let best = -1, bestD = 28;
-        peqNodeCoords.forEach(n => {
-          const d = Math.hypot(n.x - x, n.y - y);
-          if (d < bestD) { bestD = d; best = n.idx; }
-        });
-        if (best >= 0) {
-          dragging = true;
-          haptic(8);
-          selectBand(best);
-        }
-      }
-
-      if (dragging) {
-        const padL = 30, padR = 12, padT = 14, padB = 22;
-        const pW = rect.width - padL - padR;
-        const pH = rect.height - padT - padB;
-
-        const normY = Math.max(0, Math.min(1, (y - padT) / pH));
-        const newGain = Math.round((18 - normY * 36) * 10) / 10;
-        bands[selectedBand].gain = Math.max(-15, Math.min(15, newGain));
-
-        const normX = Math.max(0, Math.min(1, (x - padL) / pW));
-        const rawFreq = zoomRange.min * Math.pow(zoomRange.max / zoomRange.min, normX);
-        const bounds = getBandFreqBounds(selectedBand);
-        const clampedFreq = Math.max(bounds.min, Math.min(bounds.max, rawFreq));
-        bands[selectedBand].freq = selectedBand < 15
-          ? Math.round(clampedFreq)
-          : Math.round(clampedFreq / 10) * 10;
-
-        persistCriticalState();
-        document.getElementById('slEqFreq').value = bands[selectedBand].freq;
-        document.getElementById('slEqGain').value = bands[selectedBand].gain;
-        updateEqLabels();
-        renderBandStrip();
-        drawPeq();
-      }
-    }
-
-    canvas.addEventListener('pointerdown', e => {
-      canvas.setPointerCapture(e.pointerId);
-      pickAndMove(e.clientX, e.clientY, true);
-    });
-    canvas.addEventListener('pointermove', e => {
-      if (dragging) pickAndMove(e.clientX, e.clientY, false);
-    });
-    canvas.addEventListener('pointerup', () => { dragging = false; });
-    canvas.addEventListener('pointercancel', () => { dragging = false; });
-  })();
-
-  function syncBassCutUI() {
-    document.getElementById('slFreqR').value = bassCut.R;
-    document.getElementById('slFreqL').value = bassCut.L;
-    document.getElementById('btnLinkLR').classList.toggle('active', bassCut.linkLR);
-    document.getElementById('slope12').classList.toggle('active', bassCut.slope === 12);
-    document.getElementById('slope24').classList.toggle('active', bassCut.slope === 24);
-
-    const valREl = document.getElementById('valFreqR');
-    const subREl = document.getElementById('subStatusR');
-    if (bassCut.R > 0) {
-      valREl.textContent = `${bassCut.R} Hz`;
-      valREl.classList.add('accent');
-      subREl.textContent = `Đang cắt toàn bộ dải bass dưới ${bassCut.R} Hz (${bassCut.slope} dB/oct)`;
-      subREl.style.color = 'var(--accent)';
-    } else {
-      valREl.textContent = '0 Hz';
-      valREl.classList.remove('accent');
-      subREl.textContent = '0 Hz • Đang đánh toàn dải trầm (Không cắt)';
-      subREl.style.color = 'var(--text-sec)';
-    }
-
-    const valLEl = document.getElementById('valFreqL');
-    const subLEl = document.getElementById('subStatusL');
-    if (bassCut.L > 0) {
-      valLEl.textContent = `${bassCut.L} Hz`;
-      valLEl.classList.add('accent');
-      subLEl.textContent = `Đang cắt toàn bộ dải bass dưới ${bassCut.L} Hz (${bassCut.slope} dB/oct)`;
-      subLEl.style.color = 'var(--accent)';
-    } else {
-      valLEl.textContent = '0 Hz';
-      valLEl.classList.remove('accent');
-      subLEl.textContent = '0 Hz • Đang đánh toàn dải trầm (Không cắt)';
-      subLEl.style.color = 'var(--text-sec)';
-    }
-
-    drawXover();
-  }
-
-  function onBassCutInput(ch) {
-    const val = Math.max(0, Math.min(160, parseInt(document.getElementById('slFreq' + ch).value, 10)));
-    bassCut[ch] = val;
-    if (bassCut.linkLR) {
-      bassCut.R = val;
-      bassCut.L = val;
-    }
-    persistCriticalState();
-    syncBassCutUI();
-  }
-
-  function stepBassCut(ch, delta) {
-    haptic(6);
-    const next = Math.max(0, Math.min(160, bassCut[ch] + delta));
-    bassCut[ch] = next;
-    if (bassCut.linkLR) {
-      bassCut.R = next;
-      bassCut.L = next;
-    }
-    persistCriticalState();
-    syncBassCutUI();
-  }
-
-  function toggleLinkLR() {
-    haptic(10);
-    bassCut.linkLR = !bassCut.linkLR;
-    if (bassCut.linkLR) {
-      bassCut.L = bassCut.R;
-      persistCriticalState();
-      syncBassCutUI();
-      showToast(`Đã khóa đối xứng R = L (${bassCut.R} Hz)`);
-    } else {
-      persistCriticalState();
-      syncBassCutUI();
-      showToast("Đã mở khóa độc lập Kênh R và Kênh L");
-    }
-  }
-
-  function setSlope(val) {
-    haptic(6);
-    bassCut.slope = val;
-    persistCriticalState();
-    syncBassCutUI();
-  }
-
-  function drawXover() {
-    const canvas = document.getElementById('xoverCanvas');
-    if (!canvas || !canvas.offsetParent) return;
-    const acc = getAccent();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const W = rect.width, H = rect.height;
-    const padL = 28, padR = 14, padT = 16, padB = 20;
-    const pW = W - padL - padR, pH = H - padT - padB;
-    const fToX = f => padL + (Math.log10(f / 20) / Math.log10(1000 / 20)) * pW;
-    const dbToY = db => padT + ((6 - Math.max(-24, Math.min(6, db))) / 30) * pH;
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-    ctx.lineWidth = 0.6;
-    [0, -12, -24].forEach(db => {
-      const y = dbToY(db);
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.fillStyle = '#555A64';
-      ctx.font = '500 9.5px -apple-system, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(db + '', padL - 5, y + 3);
-    });
-
-    [20, 40, 80, 160, 400, 1000].forEach(f => {
-      const x = fToX(f);
-      ctx.fillStyle = '#555A64';
-      ctx.textAlign = 'center';
-      ctx.fillText(f >= 1000 ? '1k' : f, x, padT + pH + 13);
-    });
-
-    const trimR = parseFloat(document.getElementById('slTrimR').value);
-
-    function plotChannel(fc, trimDb, color) {
-      ctx.beginPath();
-      for (let s = 0; s <= 140; s++) {
-        const f = 20 * Math.pow(1000 / 20, s / 140);
-        let att = 0;
-        if (fc > 0) {
-          const order = bassCut.slope === 24 ? 4 : 2;
-          att = -10 * Math.log10(1 + Math.pow(fc / f, 2 * order));
-        }
-        const x = fToX(f), y = dbToY(att + trimDb);
-        s === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2.1;
-      ctx.stroke();
-    }
-
-    plotChannel(bassCut.L, 0, 'rgba(242, 243, 245, 0.78)');
-    plotChannel(bassCut.R, trimR, acc.hex);
-
-    ctx.font = '600 10.5px -apple-system, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillStyle = acc.hex;
-    ctx.fillText(`— Kênh R (${bassCut.R} Hz)`, padL + 6, padT + 10);
-    ctx.fillStyle = 'rgba(242, 243, 245, 0.8)';
-    ctx.fillText(`— Kênh L (${bassCut.L} Hz)`, padL + 118, padT + 10);
-  }
-
-  function resetSpace() {
-    haptic(10);
-    spacePos = { x: 0, y: 0.3 };
-    updateSpaceLabels();
-    drawSpace();
-  }
-
-  function updateSpaceLabels() {
-    const bal = Math.round(spacePos.x * 100);
-    const width = Math.round(100 + spacePos.y * 60);
-    const balStr = bal === 0 ? '0%' : (bal < 0 ? `L ${Math.abs(bal)}%` : `R ${bal}%`);
-    document.getElementById('spaceSummary').textContent = `Độ rộng ${width}% • Cân bằng ${balStr}`;
-  }
-
-  function drawSpace() {
-    const canvas = document.getElementById('spaceCanvas');
-    if (!canvas || !canvas.offsetParent) return;
-    const acc = getAccent();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const W = rect.width, H = rect.height;
-    const cx = W / 2, listenerY = H - 36;
-    ctx.clearRect(0, 0, W, H);
-
-    [55, 105, 155].forEach(r => {
-      ctx.beginPath();
-      ctx.arc(cx, listenerY, r, Math.PI, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    });
-
-    const spread = 68 + spacePos.y * 38;
-    const spkY = 48;
-    const lx = cx - spread, rx = cx + spread;
-
-    const focusX = cx + spacePos.x * 75;
-    const focusY = 92 - spacePos.y * 36;
-
-    const grad = ctx.createRadialGradient(focusX, focusY, 8, focusX, focusY, 110);
-    grad.addColorStop(0, `rgba(${acc.rgb}, 0.25)`);
-    grad.addColorStop(1, `rgba(${acc.rgb}, 0)`);
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(focusX, focusY, 110, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = `rgba(${acc.rgb}, 0.28)`;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(lx, spkY); ctx.lineTo(focusX, focusY);
-    ctx.moveTo(rx, spkY); ctx.lineTo(focusX, focusY);
-    ctx.stroke();
-
-    [{ x: lx, lbl: 'L' }, { x: rx, lbl: 'R' }].forEach(s => {
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.roundRect(s.x - 14, spkY - 11, 28, 22, 7);
-      ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#F2F3F5';
-      ctx.font = '600 11px -apple-system, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(s.lbl, s.x, spkY);
-    });
-
-    ctx.beginPath();
-    ctx.arc(cx, listenerY, 13, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-    ctx.stroke();
-    ctx.fillStyle = '#8A8F99';
-    ctx.font = '500 10px -apple-system, sans-serif';
-    ctx.fillText('Vị trí nghe', cx, listenerY + 22);
-
-    ctx.beginPath();
-    ctx.arc(focusX, focusY, 14, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(${acc.rgb}, 0.24)`;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(focusX, focusY, 7, 0, Math.PI * 2);
-    ctx.fillStyle = acc.hex;
-    ctx.fill();
-  }
-
-  (function bindSpaceTouch() {
-    const canvas = document.getElementById('spaceCanvas');
-    let drag = false;
-    function move(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const nx = ((clientX - rect.left) - rect.width / 2) / 75;
-      const ny = (92 - (clientY - rect.top)) / 36;
-      spacePos.x = Math.max(-1, Math.min(1, nx));
-      spacePos.y = Math.max(-0.8, Math.min(1, ny));
-      updateSpaceLabels();
-      drawSpace();
-    }
-    canvas.addEventListener('pointerdown', e => { drag = true; haptic(8); move(e.clientX, e.clientY); });
-    canvas.addEventListener('pointermove', e => { if (drag) move(e.clientX, e.clientY); });
-    canvas.addEventListener('pointerup', () => drag = false);
-  })();
-
-  function onAvrcpInput() {
-    const v = parseInt(document.getElementById('slAvrcp').value, 10);
-    const boost = Math.max(0, ((100 - v) / 100) * 6.5).toFixed(1);
-    document.getElementById('valAvrcp').textContent = `${v}% (Bù +${boost} dB Sub)`;
-  }
-
-  function stepAvrcp(d) {
-    haptic(6);
-    const sl = document.getElementById('slAvrcp');
-    sl.value = Math.max(5, Math.min(100, parseInt(sl.value, 10) + d));
-    onAvrcpInput();
-  }
-
-  function drawLimiter() {
-    const canvas = document.getElementById('limCanvas');
-    if (!canvas || !canvas.offsetParent) return;
-    const acc = getAccent();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const W = rect.width, H = rect.height;
-    const ceil = parseFloat(document.getElementById('slLimCeil').value);
-    const on = document.getElementById('swLimiter').checked;
-    document.getElementById('limSub').textContent = on
-      ? `Ngưỡng chặn ${ceil.toFixed(1)} dBFS • Bảo vệ củ Bass 5.25"`
-      : 'Limiter đang tắt';
-
-    ctx.clearRect(0, 0, W, H);
-    const pad = 24, pW = W - pad * 2, pH = H - pad * 2;
-    const dbToX = db => pad + ((db + 24) / 24) * pW;
-    const dbToY = db => pad + ((0 - db) / 24) * pH;
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(dbToX(-24), dbToY(-24));
-    ctx.lineTo(dbToX(0), dbToY(0));
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    ctx.beginPath();
-    ctx.moveTo(dbToX(-24), dbToY(-24));
-    if (on) {
-      ctx.lineTo(dbToX(ceil), dbToY(ceil));
-      ctx.lineTo(dbToX(0), dbToY(ceil));
-    } else {
-      ctx.lineTo(dbToX(0), dbToY(0));
-    }
-    ctx.strokeStyle = on ? acc.hex : '#555A64';
-    ctx.lineWidth = 2.2;
-    ctx.stroke();
-
-    if (on) {
-      ctx.beginPath();
-      ctx.arc(dbToX(ceil), dbToY(ceil), 5, 0, Math.PI * 2);
-      ctx.fillStyle = acc.hex;
-      ctx.fill();
-    }
-  }
-
-  function onDelayInput() {
-    const ms = parseFloat(document.getElementById('slDelay').value);
-    const mm = Math.round(ms * 343);
-    document.getElementById('valDelay').textContent = `${ms.toFixed(2)} ms (${mm} mm)`;
-  }
-
-  function stepDelay(d) {
-    haptic(6);
-    const sl = document.getElementById('slDelay');
-    sl.value = Math.max(0, Math.min(5, Math.round((parseFloat(sl.value) + d) * 100) / 100));
-    onDelayInput();
-  }
-
-  let gonioPhase = 0;
-  function drawGonio() {
-    const canvas = document.getElementById('gonioCanvas');
-    if (!canvas || !canvas.offsetParent) return;
-    const acc = getAccent();
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width * dpr;
-    canvas.height = rect.height * dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const W = rect.width, H = rect.height;
-    const cx = W / 2, cy = H / 2, r = Math.min(W, H) * 0.42;
-    ctx.clearRect(0, 0, W, H);
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r);
-    ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r);
-    ctx.stroke();
-
-    ctx.fillStyle = '#555A64';
-    ctx.font = '600 10px -apple-system, sans-serif';
-    ctx.fillText('L', cx - r - 10, cy - r + 4);
-    ctx.fillText('R', cx + r + 4, cy - r + 4);
-
-    ctx.beginPath();
-    const active = codecMode !== 'PAUSE';
-    for (let i = 0; i < 90; i++) {
-      const t = gonioPhase + i * 0.14;
-      const amp = active ? (0.45 + 0.35 * Math.sin(t * 0.7)) : 0.03;
-      const mid = Math.sin(t * 2.1) * amp;
-      const side = Math.cos(t * 3.4) * amp * (0.35 + spacePos.y * 0.25);
-      const px = cx + side * r;
-      const py = cy - mid * r;
-      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    ctx.strokeStyle = `rgba(${acc.rgb}, 0.78)`;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-
-  function renderLogs() {
-    const list = document.getElementById('logList');
-    const filtered = logs.filter(l => currentLogFilter === 'ALL' || l.chip === currentLogFilter);
-    list.innerHTML = filtered.length ? '' : '<div class="card-sub" style="text-align:center;padding:16px;">Chưa có bản ghi lỗi nào</div>';
-    filtered.forEach(l => {
-      const chipCls = l.level === 'ERR' ? 'chip-err' : (l.chip === 'S3' ? 'chip-s3' : 'chip-bt');
-      const div = document.createElement('div');
-      div.className = 'log-item';
-      div.innerHTML = `
-        <div class="log-top">
-          <span class="chip-tag ${chipCls}">${l.chip === 'BT' ? 'ESP32 BT' : 'ESP32-S3'} • ${l.level}</span>
-          <span style="color: var(--text-dim);">#${l.id} • ${l.time}</span>
-        </div>
-        <div class="log-msg">${l.msg}</div>
-      `;
-      list.appendChild(div);
-    });
-  }
-
-  function filterLogs(type, btn) {
-    haptic(6);
-    currentLogFilter = type;
-    btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    renderLogs();
-  }
-
-  function copyLogs() {
-    haptic(10);
-    const txt = logs.map(l => `[#${l.id} ${l.time}][${l.chip}][${l.level}] ${l.msg}`).join('\n');
-    try {
-      if (window.OrinAndroid && typeof window.OrinAndroid.copyText === 'function') {
-        window.OrinAndroid.copyText(txt);
-      } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(txt).catch(() => {});
-      }
-    } catch (_) {}
-    showToast("Đã sao chép toàn bộ nhật ký lỗi vào bộ nhớ tạm");
-  }
-
-  function clearLogs() {
-    haptic(10);
-    logs = [];
-    renderLogs();
-    showToast("Đã xóa nhật ký cục bộ trên điện thoại");
-  }
-
-  function triggerOta(target) {
-    haptic(12);
-    const isDsp = target === 'DSP';
-    document.getElementById('otaTitle').textContent = isDsp
-      ? 'Đang mở Wi-Fi OTA cho ESP32-S3 (DSP)'
-      : 'S3 đã lệnh qua UART mở Wi-Fi OTA cho ESP32 BT';
-    document.getElementById('otaDesc').textContent = isDsp
-      ? 'SSID: Orin-DSP-OTA • DAC đã khóa êm ái (Zero-Detect Mute)'
-      : 'SSID: Orin-BT-OTA • Kết nối BLE với S3 vẫn được giữ nguyên';
-    document.getElementById('otaBar').style.width = '0%';
-    document.getElementById('otaPct').textContent = 'Đang khởi tạo trạm phát Wi-Fi...';
-    openSheet('otaSheet');
-
-    let p = 0;
-    clearInterval(window._otaTmr);
-    
-  }
-
-  function toggleTestSignal(sig, btn) {
-    haptic(8);
-    if (testSignal === sig) {
-      testSignal = null;
-      btn.classList.remove('active');
-      showToast("Đã tắt tín hiệu đo kiểm");
-    } else {
-      document.querySelectorAll('#sigPink, #sigSweep').forEach(b => b.classList.remove('active'));
-      testSignal = sig;
-      btn.classList.add('active');
-      showToast(sig === 'pink' ? "Đang phát Pink Noise từ 16MB Flash S3" : "Đang quét tần 20Hz – 20kHz đo cộng hưởng");
-    }
-  }
-
-  function playBootChime() {
-    haptic(10);
-    showToast("Phát âm báo Hi-Res 48kHz từ phân vùng /storage Flash");
-  }
-
-  function toggleSchemaDemo() {
-    haptic(10);
-    const on = document.getElementById('swSchemaDemo').checked;
-    document.getElementById('schemaDynamicCard').style.display = on ? 'block' : 'none';
-    showToast(on
-      ? "S3 gửi thêm 1 thẻ điều khiển mới vào Tab Âm sắc mà không sửa App!"
-      : "Đã ẩn thẻ thử nghiệm UI Schema");
-  }
-
-  function renderPresets() {
-    const grid = document.getElementById('presetGrid');
-    grid.innerHTML = '';
-    PRESETS.forEach((p, i) => {
-      const card = document.createElement('div');
-      card.className = 'preset-card' + (i === activePresetIdx ? ' active' : '');
-      card.innerHTML = `<div class="p-title">${p.name}</div><div class="p-desc">${p.desc}</div>`;
-      card.onclick = () => {
-        haptic(8);
-        activePresetIdx = i;
-        bands = p.gains.map((g, idx) => ({ freq: DEFAULT_FREQS[idx], gain: g, q: 1.6 }));
-        persistCriticalState();
-        document.getElementById('hdrPresetName').textContent = p.name;
-        selectBand(selectedBand);
-        document.getElementById('presetSheet').classList.remove('open');
-        showToast(`Nạp ${p.name} • Giữ nguyên Cắt bass (R:${bassCut.R}Hz, L:${bassCut.L}Hz)`);
-      };
-      grid.appendChild(card);
-    });
-  }
-
-  function saveCurrentPreset() {
-    haptic(12);
-    PRESETS[activePresetIdx].gains = bands.map(b => b.gain);
-    persistCriticalState();
-    document.getElementById('presetSheet').classList.remove('open');
-    showToast(`Đã ghi NVS Flash (Trễ 2.5s chống khựng nhạc)`);
-  }
-
-  function setCodecMode(mode) {
-    haptic(10);
-    codecMode = mode;
-    document.getElementById('codecSheet').classList.remove('open');
-    const dot = document.getElementById('liveDot');
-    if (mode === 'LDAC') {
-      document.getElementById('hdrCodec').textContent = 'LDAC 96kHz • 32-bit';
-      document.getElementById('hdrSync').textContent = 'Đồng bộ 1:1';
-      dot.classList.remove('sleep');
-      logs.unshift({ id: ++logs[0].id, time: "Vừa xong", chip: "BT", level: "INFO", msg: "UART Handshake: LDAC 96kHz/32-bit (64 BCK/WS)" });
-    } else if (mode === 'AAC') {
-      document.getElementById('hdrCodec').textContent = 'AAC 44.1kHz • 16-bit';
-      document.getElementById('hdrSync').textContent = 'iPhone Chuẩn gốc';
-      dot.classList.remove('sleep');
-      logs.unshift({ id: ++logs[0].id, time: "Vừa xong", chip: "BT", level: "INFO", msg: "UART Handshake: iPhone AAC 44.1kHz/16-bit (0% CPU dịch bit)" });
-    } else if (mode === 'SBC') {
-      document.getElementById('hdrCodec').textContent = 'SBC 48kHz • 16-bit';
-      document.getElementById('hdrSync').textContent = 'Đồng bộ 1:1';
-      dot.classList.remove('sleep');
-    } else {
-      document.getElementById('hdrCodec').textContent = 'Tạm dừng • Auto-Mute';
-      document.getElementById('hdrSync').textContent = 'DAC yên tĩnh 0 dB';
-      dot.classList.add('sleep');
-      logs.unshift({ id: ++logs[0].id, time: "Vừa xong", chip: "S3", level: "INFO", msg: "Im lặng > 1.5s: Khóa DAC Zero-Detect & ngắt xung I2S" });
-    }
-    renderLogs();
-    showToast("Đã đồng bộ chuẩn âm thanh giữa 2 mạch qua UART");
-  }
-
-  function updateSimple(el, valId, suffix, plus = false) {
-    const v = parseFloat(el.value);
-    document.getElementById(valId).textContent = `${plus && v > 0 ? '+' : ''}${v}${suffix}`;
-  }
-
-  function adjustSimple(slId, delta, valId, suffix, plus = false) {
-    haptic(6);
-    const sl = document.getElementById(slId);
-    const v = Math.max(parseFloat(sl.min), Math.min(parseFloat(sl.max), Math.round((parseFloat(sl.value) + delta) * 10) / 10));
-    sl.value = v;
-    updateSimple(sl, valId, suffix, plus);
-  }
-
-  
-
-  selectTheme(activeThemeId);
-  selectBand(4);
-  syncBassCutUI();
-  renderLogs();
-  window.addEventListener('resize', () => {
-    drawPeq(); drawXover(); drawSpace(); drawLimiter(); drawGonio();
-  });
-  
-</script>
-
-
-
-
-
-<!-- ORIN_S3_SYNC_START -->
-<style>
-  body.orin-locked .card,
-  body.orin-locked .eq-card,
-  body.orin-locked .panel,
-  body.orin-locked main > div:not(#orinHwGate):not(#orinOutMeterCard) {
-    pointer-events: none !important;
-    opacity: 0.34 !important;
-    filter: grayscale(0.6);
-    transition: opacity 0.25s ease;
-  }
+  /* Thanh khóa kết nối phần cứng 1-1 */
   #orinHwGate {
-    margin: 10px 14px 6px 14px;
+    margin: 10px 12px 8px 12px;
     padding: 11px 13px;
     border-radius: 14px;
-    background: rgba(24, 22, 19, 0.96);
-    border: 1px solid rgba(212, 168, 83, 0.48);
+    background: var(--card);
+    border: 1px solid rgba(212, 168, 83, 0.45);
     display: flex;
     flex-direction: column;
     gap: 8px;
-    z-index: 9999;
-    position: relative;
   }
-  #orinHwGate .gate-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  #orinHwGate .gate-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  #orinHwGate .gate-title { font-size: 13px; font-weight: 700; color: #f3d08a; }
-  #orinHwGate .gate-sub { font-size: 11px; color: #a8a29e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #orinHwGate .gate-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .orin-pill-btn {
-    background: linear-gradient(135deg, #d4a853, #b58932);
-    color: #141210; border: none; border-radius: 10px;
-    padding: 7px 11px; font-size: 12px; font-weight: 700; white-space: nowrap;
+  .gate-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .gate-info { min-width: 0; flex: 1; }
+  .gate-title { font-size: 13.5px; font-weight: 700; color: var(--accent); }
+  .gate-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .gate-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .btn {
+    background: linear-gradient(135deg, var(--accent), #b58932);
+    color: #141210;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
   }
-  .orin-pill-btn.secondary { background: rgba(255,255,255,0.09); color: #e7e5e4; border: 1px solid rgba(255,255,255,0.18); }
+  .btn:active { transform: scale(0.97); }
+  .btn.ghost {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.active-bypass {
+    background: rgba(248, 113, 113, 0.2);
+    color: #fecaca;
+    border: 1px solid rgba(248, 113, 113, 0.55);
+  }
+  .btn.sm { padding: 6px 10px; font-size: 11.5px; border-radius: 8px; }
+
   #orinOtaBox {
-    display: none; padding: 9px 11px; border-radius: 10px;
-    background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.4);
-    font-size: 11.5px; color: #dcfce7; align-items: center; justify-content: space-between; gap: 8px;
+    display: none;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: rgba(74, 222, 128, 0.12);
+    border: 1px solid rgba(74, 222, 128, 0.35);
+    font-size: 12px;
+    color: #dcfce7;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
   }
-  /* Khung đo OUT L & OUT R trực quan */
-  #orinOutMeterCard {
-    margin: 6px 14px 10px 14px;
-    padding: 10px 12px;
-    border-radius: 13px;
-    background: rgba(28, 25, 23, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+
+  /* Header & Thanh đo OUT L / OUT R toàn chiều ngang */
+  .top-header {
+    margin: 0 12px 8px 12px;
+    padding: 12px 13px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 10px;
   }
-  .orin-vu-row {
+  .brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+  .brand-meta { font-size: 11.5px; color: var(--accent); font-weight: 600; margin-top: 1px; }
+
+  .tele-strip {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 7px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
   }
-  .orin-vu-lbl {
-    width: 44px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    color: #d6d3d1;
-    flex-shrink: 0;
-  }
-  .orin-vu-track {
-    position: relative;
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
+  .dot.on { background: var(--green); box-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
+
+  .vu-stack { display: flex; flex-direction: column; gap: 7px; }
+  .vu-row { display: flex; align-items: center; gap: 9px; }
+  .vu-lbl { width: 42px; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; flex-shrink: 0; }
+  .vu-track {
     flex: 1;
     height: 10px;
     border-radius: 6px;
-    background: #141210;
-    border: 1px solid rgba(255,255,255,0.08);
+    background: var(--bg);
+    border: 1px solid var(--border);
     overflow: hidden;
   }
-  .orin-vu-fill {
+  .vu-fill {
     height: 100%;
     width: 0%;
     border-radius: 5px;
     background: linear-gradient(90deg, #22c55e 0%, #84cc16 62%, #eab308 82%, #ef4444 96%);
-    transition: width 0.09s linear;
+    transition: width 0.08s linear;
   }
-  .orin-vu-db {
-    width: 54px;
-    text-align: right;
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-    color: #a8a29e;
-    flex-shrink: 0;
+  .vu-db { width: 54px; text-align: right; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); flex-shrink: 0; }
+
+  /* Khóa điều khiển khi chưa nối mạch thật */
+  body.orin-locked .lockable {
+    pointer-events: none;
+    opacity: 0.36;
+    filter: grayscale(0.5);
   }
-  /* Giao diện Cắt bass từng kênh 0 Hz - tùy chỉnh */
-  .orin-hpf-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 4px 0;
-  }
-  .orin-hpf-card {
-    background: rgba(28, 25, 23, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+
+  /* Tab Pages */
+  .page { display: none; padding: 0 12px; flex-direction: column; gap: 10px; }
+  .page.active { display: flex; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 13px;
+    padding: 12px;
   }
-  .orin-hpf-top {
+  .card-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     margin-bottom: 10px;
   }
-  .orin-hpf-num {
-    width: 68px;
-    background: #141210;
+  .card-title { font-size: 14.5px; font-weight: 700; color: var(--text); }
+  .badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 9px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* Biểu đồ PEQ chỉ xem & bấm định vị */
+  #peqSvg {
+    width: 100%;
+    height: 156px;
+    display: block;
+    background: var(--bg);
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+
+  /* Khối 30 ô vuông bo tròn nhỏ gọn (5 cột x 6 hàng) */
+  .eq-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .eq-tile {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .eq-tile.boost { background: rgba(212, 168, 83, 0.08); border-color: rgba(212, 168, 83, 0.28); }
+  .eq-tile.cut { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.28); }
+  .eq-tile.selected {
+    border: 1.5px solid var(--accent);
+    background: rgba(212, 168, 83, 0.18);
+    box-shadow: 0 0 0 1px rgba(212, 168, 83, 0.25);
+  }
+  .eq-f { font-size: 11px; font-weight: 700; color: var(--text); letter-spacing: -0.2px; }
+  .eq-g { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .eq-tile.boost .eq-g { color: var(--accent); }
+  .eq-tile.cut .eq-g { color: var(--blue); }
+
+  /* Thanh tinh chỉnh thông số */
+  .ctrl-group { display: flex; flex-direction: column; gap: 11px; }
+  .ctrl-item { display: flex; flex-direction: column; gap: 5px; }
+  .ctrl-top { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; }
+  .ctrl-lbl { color: var(--muted); font-weight: 600; }
+  .ctrl-val { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .slider-row { display: flex; align-items: center; gap: 8px; }
+  .step-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-btn:active { background: rgba(255,255,255,0.14); }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 6px;
+    margin: 0;
+  }
+  .num-inp {
+    width: 72px;
+    background: var(--bg);
     border: 1px solid rgba(212, 168, 83, 0.45);
-    color: #f3d08a;
+    color: var(--accent);
     border-radius: 8px;
     padding: 5px 8px;
     font-size: 13px;
     font-weight: 700;
     text-align: right;
   }
-  .orin-hpf-ctrl {
+
+  /* Màu chủ đạo & Nhật ký thật */
+  .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .theme-btn {
+    padding: 9px 6px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
     display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 6px;
   }
-  .orin-step-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-    border: 1px solid rgba(255,255,255,0.14);
-    background: rgba(255,255,255,0.06);
-    color: #e7e5e4;
-    font-size: 16px;
-    font-weight: 700;
-    flex-shrink: 0;
+  .theme-btn.active { border-color: var(--accent); background: var(--accent-soft); }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .log-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    max-height: 150px;
+    overflow-y: auto;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
-  .orin-hpf-slider {
-    flex: 1;
-    accent-color: #d4a853;
-    height: 6px;
+
+  /* Mục Thông tin */
+  .info-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
   }
+  .info-h { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .info-p { font-size: 12.5px; color: #d6d3d1; margin: 0; line-height: 1.5; }
+  .spec-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .spec-table td { padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .spec-table td:first-child { color: var(--muted); width: 38%; font-weight: 600; }
+  .spec-table tr:last-child td { border-bottom: none; }
+
+  /* Thanh điều hướng dưới cùng */
+  .nav-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    background: rgba(20, 18, 15, 0.97);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 9000;
+  }
+  .nav-item {
+    background: none;
+    border: none;
+    color: var(--dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 0;
+  }
+  .nav-item.active { color: var(--accent); }
+  .nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; }
 </style>
+</head>
+<body class="orin-locked">
+
+  <!-- Thanh kết nối BLE 1-1 -->
+  <div id="orinHwGate">
+    <div class="gate-row">
+      <div class="gate-info">
+        <div class="gate-title" id="orinGateTitle">Khóa chờ mạch Orin ESP32-S3</div>
+        <div class="gate-sub" id="orinGateSub">Chưa kết nối phần cứng</div>
+      </div>
+      <div class="gate-actions">
+        <button id="orinHwBtn" class="btn" type="button">Kết nối S3</button>
+      </div>
+    </div>
+    <div id="orinOtaBox">
+      <span>Wi-Fi <b>Orin-DSP-OTA</b> (MK: <b>12345678</b>)</span>
+      <a href="http://192.168.4.1" class="btn sm" style="text-decoration:none">Mở 192.168.4.1</a>
+    </div>
+  </div>
+
+  <!-- Header & Thanh đo OUT L / OUT R trực quan -->
+  <div class="top-header">
+    <div class="brand-row">
+      <div>
+        <div class="brand-name">Orin Acoustic</div>
+        <div class="brand-meta" id="audioFmtMeta">ESP32-S3 DSP • DAC PCM5102</div>
+      </div>
+      <button id="btnBypass" class="btn ghost lockable" type="button">Bypass</button>
+    </div>
+
+    <div class="tele-strip">
+      <span class="dot" id="connDot"></span>
+      <span id="teleText">Chưa kết nối mạch • DSP --% • --°C</span>
+    </div>
+
+    <div class="vu-stack">
+      <div class="vu-row">
+        <span class="vu-lbl" style="color:var(--accent)">OUT L</span>
+        <div class="vu-track"><div class="vu-fill" id="vuFillL"></div></div>
+        <span class="vu-db" id="vuDbL">-∞ dB</span>
+      </div>
+      <div class="vu-row">
+        <span class="vu-lbl" style="color:var(--green)">OUT R</span>
+        <div class="vu-track"><div class="vu-fill" id="vuFillR"></div></div>
+        <span class="vu-db" id="vuDbR">-∞ dB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: ÂM SẮC (30-BAND PEQ) -->
+  <div class="page active" id="page-eq">
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title">Đáp tuyến 30-Band PEQ</span>
+        <span class="badge" id="chartBandBadge">Băng #5 • 58Hz • 0.0 dB</span>
+      </div>
+      <svg id="peqSvg" viewBox="0 0 360 156" preserveAspectRatio="none"></svg>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">30 Băng tần</span>
+        <button id="btnResetAllEq" class="btn ghost sm" type="button">Phẳng tất cả</button>
+      </div>
+      <div class="eq-grid" id="eqGrid"></div>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title" id="editorTitle">Chỉnh Băng #5</span>
+        <button id="btnResetBand" class="btn ghost sm" type="button">Đặt lại băng</button>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Độ lợi (Gain)</span>
+            <span class="ctrl-val" id="valGain">0.0 dB</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decGain">−</button>
+            <input type="range" id="rngGain" min="-15" max="15" step="0.1" value="0">
+            <button type="button" class="step-btn" id="incGain">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Tần số (Freq)</span>
+            <span class="ctrl-val" id="valFreq">58 Hz</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decFreq">−</button>
+            <input type="range" id="rngFreq" min="0" max="1000" step="1" value="150">
+            <button type="button" class="step-btn" id="incFreq">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Độ rộng (Q)</span>
+            <span class="ctrl-val" id="valQ">1.41</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decQ">−</button>
+            <input type="range" id="rngQ" min="0.3" max="12.0" step="0.05" value="1.41">
+            <button type="button" class="step-btn" id="incQ">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CẮT BASS TỪNG KÊNH (0 Hz - TÙY CHỌN) -->
+  <div class="page" id="page-hpf">
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title">Đáp tuyến Cắt bass (HPF)</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <span style="font-size:11.5px;color:var(--muted)">Tối đa:</span>
+          <input id="inpHpfMax" class="num-inp" type="number" min="20" max="2000" value="250">
+          <span style="font-size:11.5px;color:var(--muted)">Hz</span>
+        </div>
+      </div>
+      <svg id="hpfSvg" viewBox="0 0 320 112" style="width:100%;height:112px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">
+        <line x1="0" y1="14" x2="320" y2="14" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
+        <line x1="0" y1="56" x2="320" y2="56" stroke="rgba(255,255,255,0.06)"/>
+        <line x1="0" y1="98" x2="320" y2="98" stroke="rgba(255,255,255,0.06)"/>
+        <path id="hpfPathR" fill="none" stroke="#4ade80" stroke-width="2.2"/>
+        <path id="hpfPathL" fill="none" stroke="#d4a853" stroke-width="2.2"/>
+      </svg>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title" style="color:var(--accent)">Kênh L (Trái)</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <input id="numHpfL" class="num-inp" type="number" min="0" max="2000" value="0">
+          <span style="font-size:12px;color:var(--muted)">Hz</span>
+        </div>
+      </div>
+      <div class="slider-row">
+        <button type="button" class="step-btn" id="decHpfL">−</button>
+        <input type="range" id="rngHpfL" min="0" max="250" step="1" value="0">
+        <button type="button" class="step-btn" id="incHpfL">+</button>
+      </div>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title" style="color:var(--green)">Kênh R (Phải)</span>
+        <div style="display:flex;align-items:center;gap:5px">
+          <input id="numHpfR" class="num-inp" type="number" min="0" max="2000" value="0">
+          <span style="font-size:12px;color:var(--muted)">Hz</span>
+        </div>
+      </div>
+      <div class="slider-row">
+        <button type="button" class="step-btn" id="decHpfR">−</button>
+        <input type="range" id="rngHpfR" min="0" max="250" step="1" value="0">
+        <button type="button" class="step-btn" id="incHpfR">+</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: HIỆU ỨNG KHÔNG GIAN & ĐỘNG LỰC -->
+  <div class="page" id="page-fx">
+    <div class="card lockable">
+      <div class="card-head">
+        <span class="card-title">Không gian & Động lực</span>
+        <button id="btnResetFx" class="btn ghost sm" type="button">Mặc định</button>
+      </div>
+      <div class="ctrl-group">
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Mở rộng Stereo</span>
+            <span class="ctrl-val" id="valWidth">100%</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decWidth">−</button>
+            <input type="range" id="rngWidth" min="0" max="160" step="2" value="100">
+            <button type="button" class="step-btn" id="incWidth">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Trầm động (Dynamic Bass)</span>
+            <span class="ctrl-val" id="valBass">0%</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decBass">−</button>
+            <input type="range" id="rngBass" min="0" max="100" step="2" value="0">
+            <button type="button" class="step-btn" id="incBass">+</button>
+          </div>
+        </div>
+
+        <div class="ctrl-item">
+          <div class="ctrl-top">
+            <span class="ctrl-lbl">Độ nảy chi tiết (Transient)</span>
+            <span class="ctrl-val" id="valTrans">0%</span>
+          </div>
+          <div class="slider-row">
+            <button type="button" class="step-btn" id="decTrans">−</button>
+            <input type="range" id="rngTrans" min="0" max="100" step="2" value="0">
+            <button type="button" class="step-btn" id="incTrans">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: HỆ THỐNG -->
+  <div class="page" id="page-sys">
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Tông màu giao diện</span>
+      </div>
+      <div class="theme-grid">
+        <button type="button" class="theme-btn active" data-accent="#d4a853"><span class="swatch" style="background:#d4a853"></span>Hổ phách</button>
+        <button type="button" class="theme-btn" data-accent="#38bdf8"><span class="swatch" style="background:#38bdf8"></span>Xanh băng</button>
+        <button type="button" class="theme-btn" data-accent="#4ade80"><span class="swatch" style="background:#4ade80"></span>Ngọc lục</button>
+      </div>
+    </div>
+
+    <div class="card lockable">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Cập nhật Firmware OTA</span>
+      </div>
+      <button id="btnStartOta" class="btn" style="width:100%" type="button">Bật Wi-Fi nạp Firmware DSP (.bin)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Nhật ký kết nối thực tế</span>
+        <button id="btnClearLog" class="btn ghost sm" type="button">Xóa</button>
+      </div>
+      <div class="log-box" id="realLogBox"></div>
+    </div>
+  </div>
+
+  <!-- TAB 5: THÔNG TIN (GOM TOÀN BỘ CHÚ THÍCH, GIẢI THÍCH CHỨC NĂNG & CẤU HÌNH PHẦN CỨNG) -->
+  <div class="page" id="page-info">
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Kiến trúc & Cấu hình phần cứng</span>
+      </div>
+      <div class="ctrl-group">
+        <div class="info-block">
+          <div class="info-h">1. ESP32 Bluetooth (Thu âm thanh không dây)</div>
+          <p class="info-p">Nhận luồng nhạc không dây chất lượng cao (LDAC / AAC / SBC) từ điện thoại, xuất tín hiệu âm thanh số I2S sang bo DSP và đồng bộ tần số lấy mẫu (44.1kHz – 96kHz) qua giao tiếp UART.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">2. ESP32-S3 16MB Flash (Bộ xử lý DSP trung tâm)</div>
+          <p class="info-p">Vi điều khiển lõi kép 240 MHz xử lý toàn bộ thuật toán âm thanh 32-bit dấu phẩy động (Floating-Point) thời gian thực trên nhân riêng (Core 1), lưu cấu hình vĩnh viễn vào bộ nhớ NVS Flash và kết nối BLE 5.0 1-1 với ứng dụng.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">3. DAC PCM5102 (Giải mã Analog Hi-Fi)</div>
+          <p class="info-p">Chuyển đổi tín hiệu số I2S 32-bit sau xử lý DSP thành tín hiệu Analog sạch nhiễu ra ampli/loa. Chân <b>XSMT</b> (GPIO 20) tự động ngắt tiếng êm khi dừng nhạc hoặc chuyển tần số để chống tiếng bụp loa.</p>
+        </div>
+        <table class="spec-table">
+          <tr><td>I2S Đầu vào (Slave)</td><td>BCK: GPIO 4 • LRCK: GPIO 5 • DIN: GPIO 6</td></tr>
+          <tr><td>I2S Xuất DAC (Master)</td><td>BCK: GPIO 15 • LRCK: GPIO 16 • DIN: GPIO 17</td></tr>
+          <tr><td>Điều khiển DAC & UART</td><td>XSMT Mute: GPIO 20 • UART Sync: GPIO 18/19</td></tr>
+          <tr><td>Nạp Firmware không dây</td><td>Giữ nút BOOT 3s hoặc bấm OTA → Wi-Fi Orin-DSP-OTA</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="margin-bottom:8px">
+        <span class="card-title">Giải thích chức năng điều khiển</span>
+      </div>
+      <div class="ctrl-group">
+        <div class="info-block">
+          <div class="info-h">30-Band PEQ (Âm sắc tham số)</div>
+          <p class="info-p">Gồm 30 bộ lọc Biquad nối tiếp phủ kín dải 20 Hz – 20 kHz. Chạm vào biểu đồ để xác định vị trí thanh tần số tương ứng, sau đó bấm vào ô vuông bo tròn bên dưới để tinh chỉnh <b>Độ lợi (±15 dB)</b>, <b>Tần số trung tâm (Hz)</b> và <b>Độ rộng dải tác động (Q)</b>.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">Cắt bass từng kênh (HPF L / R)</div>
+          <p class="info-p">Bộ lọc thông cao Butterworth 12 dB/oct chỉnh độc lập cho từng kênh trái/phải từ <b>0 Hz (Tắt hoàn toàn)</b> đến giới hạn tần số tối đa tùy chọn. Dùng để cắt bỏ dải siêu trầm vượt quá khả năng chịu đựng của loa toàn dải hoặc loa vệ tinh.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">Không gian & Động lực</div>
+          <p class="info-p"><b>Mở rộng Stereo:</b> Điều chỉnh độ rộng trường âm hai kênh (100% là nguyên bản). <b>Trầm động (Dynamic Bass):</b> Tự bù dải trầm khi nghe âm lượng nhỏ và giảm dần khi lên cao để tránh vỡ tiếng. <b>Độ nảy (Transient):</b> Tăng độ sắc nét tiếng gõ và chi tiết nhạc cụ.</p>
+        </div>
+        <div class="info-block">
+          <div class="info-h">Bypass & Đồng bộ 1-1</div>
+          <p class="info-p"><b>Bypass</b> cho tín hiệu đi thẳng từ đầu vào ra DAC không qua bộ lọc để đối chiếu trực tiếp với âm thanh gốc. Mọi thay đổi trên ứng dụng đều được ghi trực tiếp xuống chip ESP32-S3 theo thời gian thực.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thanh điều hướng 5 mục -->
+  <nav class="nav-bar">
+    <button type="button" class="nav-item active" data-tab="page-eq">
+      <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
+      <span>Âm sắc</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-hpf">
+      <svg viewBox="0 0 24 24"><path d="M3 19L9 7h12"/></svg>
+      <span>Cắt bass</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-fx">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Hiệu ứng</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-sys">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="9" y1="9" x2="15" y2="9"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      <span>Hệ thống</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="page-info">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.8" fill="currentColor"/></svg>
+      <span>Thông tin</span>
+    </button>
+  </nav>
+
 <script>
 (function() {
+  const DEFAULT_FREQS = [
+    25, 31.5, 40, 50, 58, 80, 100, 125, 160, 200,
+    250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000,
+    2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000
+  ];
+
   window.ORIN_CONNECTED = false;
-  window.ORIN_HW_STATE = {};
   window.ORIN_REAL_VU = { l: 0, r: 0 };
 
-  let hpfL = Number(localStorage.getItem('orin_hpf_l') || 0);
-  let hpfR = Number(localStorage.getItem('orin_hpf_r') || 0);
-  let hpfMax = Number(localStorage.getItem('orin_hpf_max') || 250);
-  if (hpfMax < 20) hpfMax = 250;
+  const bands = DEFAULT_FREQS.map(f => ({ freq: f, gain: 0.0, q: 1.41 }));
+  let selectedBand = 4;
+  let trueBypass = false;
+  let hpfL = 0, hpfR = 0, hpfMax = Number(localStorage.getItem('orin_hpf_max') || 250);
+  if (hpfMax < 20 || hpfMax > 2000) hpfMax = 250;
+  let widthPct = 100, bassPct = 0, transPct = 0;
 
-  let lastBleSendMs = 0, pendingSliderCmd = null, sliderFlushTimer = null;
+  let lastSendMs = 0, pendingCmd = null, flushTimer = null;
 
-  function sendThrottledCmd(cmd, immediate) {
+  function sendBle(cmd, immediate) {
     if (!window.ORIN_CONNECTED || !window.OrinBle) return;
     const now = Date.now();
-    if (immediate || (now - lastBleSendMs >= 40)) {
-      lastBleSendMs = now;
-      pendingSliderCmd = null;
-      if (sliderFlushTimer) { clearTimeout(sliderFlushTimer); sliderFlushTimer = null; }
+    if (immediate || now - lastSendMs >= 40) {
+      lastSendMs = now;
+      pendingCmd = null;
+      if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
       window.OrinBle.sendBleCommand(cmd);
     } else {
-      pendingSliderCmd = cmd;
-      if (!sliderFlushTimer) {
-        sliderFlushTimer = setTimeout(function() {
-          sliderFlushTimer = null;
-          if (pendingSliderCmd && window.ORIN_CONNECTED && window.OrinBle) {
-            lastBleSendMs = Date.now();
-            window.OrinBle.sendBleCommand(pendingSliderCmd);
-            pendingSliderCmd = null;
+      pendingCmd = cmd;
+      if (!flushTimer) {
+        flushTimer = setTimeout(() => {
+          flushTimer = null;
+          if (pendingCmd && window.ORIN_CONNECTED && window.OrinBle) {
+            lastSendMs = Date.now();
+            window.OrinBle.sendBleCommand(pendingCmd);
+            pendingCmd = null;
           }
         }, 40);
       }
     }
   }
 
-  function buildVisualOutputMeters() {
-    const tele = document.getElementById('teleText');
-    if (!tele || document.getElementById('orinOutMeterCard')) return;
-    const parentBar = tele.parentElement;
-    if (parentBar) {
-      Array.from(parentBar.children).forEach(function(ch) {
-        if (ch !== tele && !ch.contains(tele) && ch.tagName === 'DIV') {
-          ch.style.display = 'none';
-        }
-      });
+  function addRealLog(msg) {
+    const box = document.getElementById('realLogBox');
+    if (!box) return;
+    const t = new Date().toTimeString().slice(0, 8);
+    const row = document.createElement('div');
+    row.textContent = '[' + t + '] ' + msg;
+    box.prepend(row);
+    while (box.children.length > 40) box.removeChild(box.lastChild);
+  }
+
+  function fmtFreqShort(f) {
+    if (f >= 1000) {
+      const k = f / 1000;
+      return (Number.isInteger(k) ? k.toFixed(0) : k.toFixed(2).replace(/\.?0+$/, '')) + 'kHz';
     }
-    const meterCard = document.createElement('div');
-    meterCard.id = 'orinOutMeterCard';
-    meterCard.innerHTML = `
-      <div class="orin-vu-row">
-        <span class="orin-vu-lbl" style="color:#f3d08a">OUT L</span>
-        <div class="orin-vu-track"><div class="orin-vu-fill" id="orinVuFillL"></div></div>
-        <span class="orin-vu-db" id="orinVuDbL">-∞ dB</span>
-      </div>
-      <div class="orin-vu-row">
-        <span class="orin-vu-lbl" style="color:#4ade80">OUT R</span>
-        <div class="orin-vu-track"><div class="orin-vu-fill" id="orinVuFillR"></div></div>
-        <span class="orin-vu-db" id="orinVuDbR">-∞ dB</span>
-      </div>
+    return (Number.isInteger(f) ? f.toFixed(0) : f.toFixed(1)) + 'Hz';
+  }
+
+  function fmtGainShort(g) {
+    const v = Math.abs(g) < 0.05 ? 0 : g;
+    return (v > 0 ? '+' : '') + v.toFixed(1);
+  }
+
+  /* 1. Dựng khối 30 ô vuông bo tròn */
+  const eqGrid = document.getElementById('eqGrid');
+  function buildEqGrid() {
+    eqGrid.innerHTML = '';
+    bands.forEach((b, idx) => {
+      const tile = document.createElement('div');
+      tile.className = 'eq-tile' + (idx === selectedBand ? ' selected' : '');
+      tile.dataset.idx = String(idx);
+      tile.innerHTML = `<span class="eq-f">${fmtFreqShort(b.freq)}</span><span class="eq-g">${fmtGainShort(b.gain)}</span>`;
+      tile.addEventListener('click', () => selectBand(idx));
+      eqGrid.appendChild(tile);
+    });
+  }
+
+  function refreshEqTile(idx) {
+    const tile = eqGrid.children[idx];
+    if (!tile) return;
+    const b = bands[idx];
+    tile.classList.toggle('selected', idx === selectedBand);
+    tile.classList.toggle('boost', b.gain >= 0.05);
+    tile.classList.toggle('cut', b.gain <= -0.05);
+    tile.querySelector('.eq-f').textContent = fmtFreqShort(b.freq);
+    tile.querySelector('.eq-g').textContent = fmtGainShort(b.gain);
+  }
+
+  /* 2. Vẽ biểu đồ PEQ (chỉ xem + bấm vào để nhận diện thanh tần số) */
+  const peqSvg = document.getElementById('peqSvg');
+  function freqToX(f, w) {
+    const minL = Math.log10(20), maxL = Math.log10(20000);
+    return ((Math.log10(Math.max(20, Math.min(20000, f))) - minL) / (maxL - minL)) * w;
+  }
+  function xToFreq(x, w) {
+    const minL = Math.log10(20), maxL = Math.log10(20000);
+    const ratio = Math.max(0, Math.min(1, x / w));
+    return Math.pow(10, minL + ratio * (maxL - minL));
+  }
+  function gainToY(g, h) {
+    const pad = 16;
+    const clamped = Math.max(-15, Math.min(15, g));
+    return pad + ((15 - clamped) / 30) * (h - pad * 2);
+  }
+
+  function calcTotalCurveDb(f) {
+    let total = 0;
+    for (let i = 0; i < bands.length; i++) {
+      const b = bands[i];
+      if (Math.abs(b.gain) < 0.05) continue;
+      const oct = Math.log2(f / b.freq);
+      const bw = 1 / Math.max(0.3, b.q);
+      total += b.gain * Math.exp(-0.5 * Math.pow(oct / (bw * 0.55), 2));
+    }
+    return Math.max(-15, Math.min(15, total));
+  }
+
+  function renderPeqChart() {
+    const w = 360, h = 156;
+    const y0 = gainToY(0, h);
+    let gridLines = `
+      <line x1="0" y1="${gainToY(12, h)}" x2="${w}" y2="${gainToY(12, h)}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3"/>
+      <line x1="0" y1="${gainToY(6, h)}" x2="${w}" y2="${gainToY(6, h)}" stroke="rgba(255,255,255,0.05)"/>
+      <line x1="0" y1="${y0}" x2="${w}" y2="${y0}" stroke="rgba(255,255,255,0.16)"/>
+      <line x1="0" y1="${gainToY(-6, h)}" x2="${w}" y2="${gainToY(-6, h)}" stroke="rgba(255,255,255,0.05)"/>
+      <line x1="0" y1="${gainToY(-12, h)}" x2="${w}" y2="${gainToY(-12, h)}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3,3"/>
     `;
-    if (parentBar && parentBar.parentElement) {
-      parentBar.parentElement.insertBefore(meterCard, parentBar.nextSibling);
+
+    [30, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 16000].forEach(f => {
+      const x = freqToX(f, w).toFixed(1);
+      gridLines += `<line x1="${x}" y1="8" x2="${x}" y2="${h - 18}" stroke="rgba(255,255,255,0.04)"/>`;
+    });
+
+    const labels = [
+      { f: 25, t: '25' }, { f: 60, t: '60' }, { f: 125, t: '125' },
+      { f: 250, t: '250' }, { f: 500, t: '500' }, { f: 1000, t: '1k' },
+      { f: 2500, t: '2.5k' }, { f: 5000, t: '5k' }, { f: 10000, t: '10k' }, { f: 18000, t: '20k' }
+    ].map(it => `<text x="${freqToX(it.f, w).toFixed(1)}" y="${h - 5}" fill="#78716c" font-size="9" text-anchor="middle">${it.t}</text>`).join('');
+
+    let pathD = '';
+    for (let i = 0; i <= 120; i++) {
+      const x = (i / 120) * w;
+      const f = xToFreq(x, w);
+      const y = gainToY(calcTotalCurveDb(f), h);
+      pathD += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
     }
+
+    const sel = bands[selectedBand];
+    const selX = freqToX(sel.freq, w).toFixed(1);
+    const selY = gainToY(sel.gain, h).toFixed(1);
+
+    let dots = '';
+    bands.forEach((b, idx) => {
+      const cx = freqToX(b.freq, w).toFixed(1);
+      const cy = gainToY(b.gain, h).toFixed(1);
+      if (idx === selectedBand) {
+        dots += `<circle cx="${cx}" cy="${cy}" r="7.5" fill="rgba(212,168,83,0.25)" stroke="#d4a853" stroke-width="1.5"/>`;
+        dots += `<circle cx="${cx}" cy="${cy}" r="3.6" fill="#d4a853"/>`;
+      } else {
+        const col = b.gain > 0.05 ? '#d4a853' : (b.gain < -0.05 ? '#38bdf8' : '#78716c');
+        dots += `<circle cx="${cx}" cy="${cy}" r="2.3" fill="${col}"/>`;
+      }
+    });
+
+    peqSvg.innerHTML = `
+      ${gridLines}
+      <line x1="${selX}" y1="8" x2="${selX}" y2="${h - 18}" stroke="rgba(212,168,83,0.5)" stroke-width="1.2" stroke-dasharray="3,2"/>
+      <path d="${pathD}" fill="none" stroke="#d4a853" stroke-width="2.2"/>
+      ${dots}
+      ${labels}
+    `;
+
+    document.getElementById('chartBandBadge').textContent =
+      `Băng #${selectedBand + 1} • ${fmtFreqShort(sel.freq)} • ${fmtGainShort(sel.gain)} dB`;
   }
 
-  function renderVuFrame() {
-    const fL = document.getElementById('orinVuFillL');
-    const fR = document.getElementById('orinVuFillR');
-    const dL = document.getElementById('orinVuDbL');
-    const dR = document.getElementById('orinVuDbR');
-    if (fL && fR && dL && dR) {
-      const ampL = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.l || 0) : 0;
-      const ampR = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.r || 0) : 0;
-      const dbL = ampL > 0.0001 ? Math.max(-60, 20 * Math.log10(ampL)) : -60;
-      const dbR = ampR > 0.0001 ? Math.max(-60, 20 * Math.log10(ampR)) : -60;
-      const pctL = ampL > 0.0001 ? Math.min(100, Math.max(0, ((dbL + 60) / 60) * 100)) : 0;
-      const pctR = ampR > 0.0001 ? Math.min(100, Math.max(0, ((dbR + 60) / 60) * 100)) : 0;
-      fL.style.width = pctL.toFixed(1) + '%';
-      fR.style.width = pctR.toFixed(1) + '%';
-      dL.textContent = ampL > 0.0001 ? (dbL.toFixed(1) + ' dB') : '-∞ dB';
-      dR.textContent = ampR > 0.0001 ? (dbR.toFixed(1) + ' dB') : '-∞ dB';
-    }
-    requestAnimationFrame(renderVuFrame);
+  /* Bấm vào biểu đồ -> chỉ nhận diện thanh EQ gần nhất, tuyệt đối không sửa giá trị */
+  peqSvg.addEventListener('click', function(e) {
+    const rect = peqSvg.getBoundingClientRect();
+    if (!rect.width) return;
+    const xSvg = ((e.clientX - rect.left) / rect.width) * 360;
+    const tapFreq = xToFreq(xSvg, 360);
+    const tapLog = Math.log10(tapFreq);
+
+    let bestIdx = 0, bestDist = 999;
+    bands.forEach((b, idx) => {
+      const d = Math.abs(Math.log10(b.freq) - tapLog);
+      if (d < bestDist) { bestDist = d; bestIdx = idx; }
+    });
+    selectBand(bestIdx);
+  });
+
+  function freqToSlider(f) {
+    return Math.round(((Math.log10(f) - Math.log10(20)) / (Math.log10(20000) - Math.log10(20))) * 1000);
+  }
+  function sliderToFreq(v) {
+    const raw = Math.pow(10, Math.log10(20) + (v / 1000) * (Math.log10(20000) - Math.log10(20)));
+    return raw >= 100 ? Math.round(raw) : Math.round(raw * 10) / 10;
   }
 
-  function drawHpfCurve() {
-    const svg = document.getElementById('orinHpfSvg');
-    if (!svg) return;
-    const w = 320, h = 110;
-    const fMin = 10, fMax = Math.max(1000, hpfMax * 2.5);
-    function buildPath(fc) {
+  function selectBand(idx) {
+    const prev = selectedBand;
+    selectedBand = idx;
+    refreshEqTile(prev);
+    refreshEqTile(selectedBand);
+
+    const b = bands[selectedBand];
+    document.getElementById('editorTitle').textContent = `Chỉnh Băng #${selectedBand + 1}`;
+    document.getElementById('rngGain').value = String(b.gain);
+    document.getElementById('valGain').textContent = `${fmtGainShort(b.gain)} dB`;
+
+    document.getElementById('rngFreq').value = String(freqToSlider(b.freq));
+    document.getElementById('valFreq').textContent = `${b.freq} Hz`;
+
+    document.getElementById('rngQ').value = String(b.q);
+    document.getElementById('valQ').textContent = b.q.toFixed(2);
+
+    renderPeqChart();
+  }
+
+  function updateSelectedBand(newFreq, newGain, newQ, immediate) {
+    const b = bands[selectedBand];
+    b.freq = Math.max(20, Math.min(20000, newFreq));
+    b.gain = Math.max(-15, Math.min(15, Math.round(newGain * 10) / 10));
+    b.q    = Math.max(0.3, Math.min(12.0, Math.round(newQ * 100) / 100));
+
+    document.getElementById('rngGain').value = String(b.gain);
+    document.getElementById('valGain').textContent = `${fmtGainShort(b.gain)} dB`;
+    document.getElementById('rngFreq').value = String(freqToSlider(b.freq));
+    document.getElementById('valFreq').textContent = `${b.freq} Hz`;
+    document.getElementById('rngQ').value = String(b.q);
+    document.getElementById('valQ').textContent = b.q.toFixed(2);
+
+    refreshEqTile(selectedBand);
+    renderPeqChart();
+    sendBle(`PEQ:${selectedBand},${b.freq},${b.gain.toFixed(1)},${b.q.toFixed(2)}`, immediate);
+  }
+
+  /* Sự kiện thanh chỉnh PEQ */
+  document.getElementById('rngGain').addEventListener('input', e => updateSelectedBand(bands[selectedBand].freq, parseFloat(e.target.value), bands[selectedBand].q, false));
+  document.getElementById('rngGain').addEventListener('change', e => updateSelectedBand(bands[selectedBand].freq, parseFloat(e.target.value), bands[selectedBand].q, true));
+  document.getElementById('decGain').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain - 0.1, bands[selectedBand].q, true));
+  document.getElementById('incGain').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain + 0.1, bands[selectedBand].q, true));
+
+  document.getElementById('rngFreq').addEventListener('input', e => updateSelectedBand(sliderToFreq(parseInt(e.target.value, 10)), bands[selectedBand].gain, bands[selectedBand].q, false));
+  document.getElementById('rngFreq').addEventListener('change', e => updateSelectedBand(sliderToFreq(parseInt(e.target.value, 10)), bands[selectedBand].gain, bands[selectedBand].q, true));
+  document.getElementById('decFreq').addEventListener('click', () => {
+    const step = bands[selectedBand].freq > 1000 ? 50 : (bands[selectedBand].freq > 200 ? 5 : 1);
+    updateSelectedBand(bands[selectedBand].freq - step, bands[selectedBand].gain, bands[selectedBand].q, true);
+  });
+  document.getElementById('incFreq').addEventListener('click', () => {
+    const step = bands[selectedBand].freq >= 1000 ? 50 : (bands[selectedBand].freq >= 200 ? 5 : 1);
+    updateSelectedBand(bands[selectedBand].freq + step, bands[selectedBand].gain, bands[selectedBand].q, true);
+  });
+
+  document.getElementById('rngQ').addEventListener('input', e => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, parseFloat(e.target.value), false));
+  document.getElementById('rngQ').addEventListener('change', e => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, parseFloat(e.target.value), true));
+  document.getElementById('decQ').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, bands[selectedBand].q - 0.1, true));
+  document.getElementById('incQ').addEventListener('click', () => updateSelectedBand(bands[selectedBand].freq, bands[selectedBand].gain, bands[selectedBand].q + 0.1, true));
+
+  document.getElementById('btnResetBand').addEventListener('click', () => {
+    updateSelectedBand(DEFAULT_FREQS[selectedBand], 0.0, 1.41, true);
+  });
+
+  document.getElementById('btnResetAllEq').addEventListener('click', () => {
+    bands.forEach((b, i) => {
+      b.freq = DEFAULT_FREQS[i];
+      b.gain = 0.0;
+      b.q = 1.41;
+      refreshEqTile(i);
+      if (window.ORIN_CONNECTED && window.OrinBle) {
+        window.OrinBle.sendBleCommand(`PEQ:${i},${b.freq},0.0,1.41`);
+      }
+    });
+    selectBand(selectedBand);
+  });
+
+  /* 3. Cắt bass từng kênh 0 Hz - tùy chọn */
+  function drawHpfChart() {
+    const w = 320, h = 112, fMin = 10, fMax = Math.max(1000, hpfMax * 2.5);
+    function pathFor(fc) {
       let d = '';
       for (let i = 0; i <= 64; i++) {
-        const ratio = i / 64;
-        const f = fMin * Math.pow(fMax / fMin, ratio);
-        let magDb = 0;
+        const r = i / 64;
+        const f = fMin * Math.pow(fMax / fMin, r);
+        let db = 0;
         if (fc >= 1) {
-          const r = fc / f;
-          const mag = 1 / Math.sqrt(1 + Math.pow(r, 4));
-          magDb = Math.max(-24, 20 * Math.log10(Math.max(1e-4, mag)));
+          const mag = 1 / Math.sqrt(1 + Math.pow(fc / f, 4));
+          db = Math.max(-24, 20 * Math.log10(Math.max(1e-4, mag)));
         }
-        const x = (ratio * w).toFixed(1);
-        const y = (14 + (-magDb / 24) * (h - 24)).toFixed(1);
+        const x = (r * w).toFixed(1);
+        const y = (14 + (-db / 24) * (h - 24)).toFixed(1);
         d += (i === 0 ? 'M' : 'L') + x + ',' + y + ' ';
       }
       return d;
     }
-    const pL = document.getElementById('orinHpfPathL');
-    const pR = document.getElementById('orinHpfPathR');
-    if (pL) pL.setAttribute('d', buildPath(hpfL));
-    if (pR) pR.setAttribute('d', buildPath(hpfR));
+    document.getElementById('hpfPathL').setAttribute('d', pathFor(hpfL));
+    document.getElementById('hpfPathR').setAttribute('d', pathFor(hpfR));
   }
 
-  function applyHpfValue(ch, rawVal, immediate) {
-    let v = Math.round(Number(rawVal) || 0);
-    if (v < 0) v = 0;
-    if (v > 2000) v = 2000;
+  function setHpf(ch, raw, immediate) {
+    let v = Math.max(0, Math.min(2000, Math.round(Number(raw) || 0)));
     if (v > hpfMax) {
       hpfMax = v;
       localStorage.setItem('orin_hpf_max', String(hpfMax));
-      const maxInp = document.getElementById('orinHpfMaxInp');
-      const slL = document.getElementById('orinHpfSliderL');
-      const slR = document.getElementById('orinHpfSliderR');
-      if (maxInp) maxInp.value = String(hpfMax);
-      if (slL) slL.max = String(hpfMax);
-      if (slR) slR.max = String(hpfMax);
+      document.getElementById('inpHpfMax').value = String(hpfMax);
+      document.getElementById('rngHpfL').max = String(hpfMax);
+      document.getElementById('rngHpfR').max = String(hpfMax);
     }
     if (ch === 'L') {
       hpfL = v;
-      localStorage.setItem('orin_hpf_l', String(v));
-      const sl = document.getElementById('orinHpfSliderL');
-      const nb = document.getElementById('orinHpfNumL');
-      const st = document.getElementById('orinHpfDescL');
-      if (sl) sl.value = String(v);
-      if (nb) nb.value = String(v);
-      if (st) st.textContent = v === 0 ? '0 Hz — Đang tắt cắt bass (giữ nguyên toàn dải)' : ('Đang cắt dải trầm dưới ' + v + ' Hz trên Kênh L');
-      sendThrottledCmd('HPFL:' + v, immediate);
+      document.getElementById('rngHpfL').value = String(v);
+      document.getElementById('numHpfL').value = String(v);
+      sendBle('HPFL:' + v, immediate);
     } else {
       hpfR = v;
-      localStorage.setItem('orin_hpf_r', String(v));
-      const sl = document.getElementById('orinHpfSliderR');
-      const nb = document.getElementById('orinHpfNumR');
-      const st = document.getElementById('orinHpfDescR');
-      if (sl) sl.value = String(v);
-      if (nb) nb.value = String(v);
-      if (st) st.textContent = v === 0 ? '0 Hz — Đang tắt cắt bass (giữ nguyên toàn dải)' : ('Đang cắt dải trầm dưới ' + v + ' Hz trên Kênh R');
-      sendThrottledCmd('HPFR:' + v, immediate);
+      document.getElementById('rngHpfR').value = String(v);
+      document.getElementById('numHpfR').value = String(v);
+      sendBle('HPFR:' + v, immediate);
     }
-    drawHpfCurve();
+    drawHpfChart();
   }
 
-  function upgradeBassCutTab() {
-    const headings = Array.from(document.querySelectorAll('h1,h2,h3,div,span'));
-    const hpfHeader = headings.find(function(el) {
-      return el.children.length === 0 && el.textContent.trim() === 'Cắt bass';
+  document.getElementById('inpHpfMax').value = String(hpfMax);
+  document.getElementById('rngHpfL').max = String(hpfMax);
+  document.getElementById('rngHpfR').max = String(hpfMax);
+
+  document.getElementById('inpHpfMax').addEventListener('change', e => {
+    let m = Math.max(20, Math.min(2000, Math.round(Number(e.target.value) || 250)));
+    hpfMax = m;
+    e.target.value = String(m);
+    localStorage.setItem('orin_hpf_max', String(m));
+    document.getElementById('rngHpfL').max = String(m);
+    document.getElementById('rngHpfR').max = String(m);
+    if (hpfL > m) setHpf('L', m, true);
+    if (hpfR > m) setHpf('R', m, true);
+  });
+
+  document.getElementById('rngHpfL').addEventListener('input', e => setHpf('L', e.target.value, false));
+  document.getElementById('rngHpfL').addEventListener('change', e => setHpf('L', e.target.value, true));
+  document.getElementById('numHpfL').addEventListener('change', e => setHpf('L', e.target.value, true));
+  document.getElementById('decHpfL').addEventListener('click', () => setHpf('L', hpfL - 1, true));
+  document.getElementById('incHpfL').addEventListener('click', () => setHpf('L', hpfL + 1, true));
+
+  document.getElementById('rngHpfR').addEventListener('input', e => setHpf('R', e.target.value, false));
+  document.getElementById('rngHpfR').addEventListener('change', e => setHpf('R', e.target.value, true));
+  document.getElementById('numHpfR').addEventListener('change', e => setHpf('R', e.target.value, true));
+  document.getElementById('decHpfR').addEventListener('click', () => setHpf('R', hpfR - 1, true));
+  document.getElementById('incHpfR').addEventListener('click', () => setHpf('R', hpfR + 1, true));
+
+  /* 4. Không gian & Động lực */
+  function setWidth(v, imm) {
+    widthPct = Math.max(0, Math.min(160, Math.round(v)));
+    document.getElementById('rngWidth').value = String(widthPct);
+    document.getElementById('valWidth').textContent = widthPct + '%';
+    sendBle('SET:width=' + widthPct, imm);
+  }
+  function setBass(v, imm) {
+    bassPct = Math.max(0, Math.min(100, Math.round(v)));
+    document.getElementById('rngBass').value = String(bassPct);
+    document.getElementById('valBass').textContent = bassPct + '%';
+    sendBle('SET:bass=' + bassPct, imm);
+  }
+  function setTrans(v, imm) {
+    transPct = Math.max(0, Math.min(100, Math.round(v)));
+    document.getElementById('rngTrans').value = String(transPct);
+    document.getElementById('valTrans').textContent = transPct + '%';
+    sendBle('SET:trans=' + transPct, imm);
+  }
+
+  document.getElementById('rngWidth').addEventListener('input', e => setWidth(e.target.value, false));
+  document.getElementById('rngWidth').addEventListener('change', e => setWidth(e.target.value, true));
+  document.getElementById('decWidth').addEventListener('click', () => setWidth(widthPct - 2, true));
+  document.getElementById('incWidth').addEventListener('click', () => setWidth(widthPct + 2, true));
+
+  document.getElementById('rngBass').addEventListener('input', e => setBass(e.target.value, false));
+  document.getElementById('rngBass').addEventListener('change', e => setBass(e.target.value, true));
+  document.getElementById('decBass').addEventListener('click', () => setBass(bassPct - 2, true));
+  document.getElementById('incBass').addEventListener('click', () => setBass(bassPct + 2, true));
+
+  document.getElementById('rngTrans').addEventListener('input', e => setTrans(e.target.value, false));
+  document.getElementById('rngTrans').addEventListener('change', e => setTrans(e.target.value, true));
+  document.getElementById('decTrans').addEventListener('click', () => setTrans(transPct - 2, true));
+  document.getElementById('incTrans').addEventListener('click', () => setTrans(transPct + 2, true));
+
+  document.getElementById('btnResetFx').addEventListener('click', () => {
+    setWidth(100, true);
+    setBass(0, true);
+    setTrans(0, true);
+  });
+
+  /* 5. Bypass, Kết nối S3, OTA, Theme & Chuyển Tab */
+  document.getElementById('btnBypass').addEventListener('click', () => sendBle('CMD:Bypass', true));
+
+  document.getElementById('orinHwBtn').addEventListener('click', () => {
+    if (!window.OrinBle) return;
+    if (window.ORIN_CONNECTED) window.OrinBle.disconnectBle();
+    else window.OrinBle.startBleConnect();
+  });
+
+  document.getElementById('btnStartOta').addEventListener('click', () => {
+    sendBle('OTA_START', true);
+    document.getElementById('orinOtaBox').style.display = 'flex';
+    addRealLog('Đã gửi lệnh kích hoạt Wi-Fi OTA trên ESP32-S3');
+  });
+
+  document.getElementById('btnClearLog').addEventListener('click', () => {
+    document.getElementById('realLogBox').innerHTML = '';
+  });
+
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const col = btn.dataset.accent;
+      document.documentElement.style.setProperty('--accent', col);
+      localStorage.setItem('orin_accent', col);
     });
-    if (!hpfHeader) return;
-    let tabContainer = hpfHeader.parentElement;
-    while (tabContainer && tabContainer.parentElement && tabContainer.parentElement.tagName !== 'MAIN' && tabContainer.parentElement.tagName !== 'BODY') {
-      if (tabContainer.textContent.includes('Độ dốc cắt') || tabContainer.textContent.includes('Loa vệ tinh')) break;
-      tabContainer = tabContainer.parentElement;
-    }
-    if (!tabContainer || document.getElementById('orinCleanHpfWrap')) return;
+  });
+  const savedAccent = localStorage.getItem('orin_accent');
+  if (savedAccent) {
+    document.documentElement.style.setProperty('--accent', savedAccent);
+    document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('active', b.dataset.accent === savedAccent));
+  }
 
-    tabContainer.innerHTML = `
-      <div class="orin-hpf-wrap" id="orinCleanHpfWrap">
-        <div class="orin-hpf-card">
-          <div class="orin-hpf-top" style="margin-bottom:6px">
-            <div>
-              <div style="font-size:15px;font-weight:700;color:#f5f5f4">Cắt bass từng kênh (HPF)</div>
-              <div style="font-size:11.5px;color:#a8a29e">Chỉnh độc lập từ 0 Hz đến tần số tối đa tùy chọn</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <span style="font-size:11px;color:#a8a29e">Tối đa:</span>
-              <input id="orinHpfMaxInp" class="orin-hpf-num" type="number" min="20" max="2000" value="${hpfMax}">
-              <span style="font-size:11px;color:#a8a29e">Hz</span>
-            </div>
-          </div>
-          <svg id="orinHpfSvg" viewBox="0 0 320 110" style="width:100%;height:110px;background:#141210;border-radius:10px;border:1px solid rgba(255,255,255,0.07)">
-            <line x1="0" y1="14" x2="320" y2="14" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3"/>
-            <line x1="0" y1="56" x2="320" y2="56" stroke="rgba(255,255,255,0.06)"/>
-            <line x1="0" y1="98" x2="320" y2="98" stroke="rgba(255,255,255,0.06)"/>
-            <path id="orinHpfPathR" fill="none" stroke="#4ade80" stroke-width="2.2"/>
-            <path id="orinHpfPathL" fill="none" stroke="#f3d08a" stroke-width="2.2"/>
-          </svg>
-          <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#78716c;margin-top:4px">
-            <span>0 Hz (Tắt)</span>
-            <span style="color:#f3d08a">● Kênh L</span>
-            <span style="color:#4ade80">● Kênh R</span>
-            <span id="orinHpfMaxLbl">${hpfMax} Hz</span>
-          </div>
-        </div>
-
-        <div class="orin-hpf-card">
-          <div class="orin-hpf-top">
-            <span style="font-size:14px;font-weight:700;color:#f3d08a">Kênh L (Trái)</span>
-            <div style="display:flex;align-items:center;gap:5px">
-              <input id="orinHpfNumL" class="orin-hpf-num" type="number" min="0" max="2000" value="${hpfL}">
-              <span style="font-size:12px;color:#a8a29e">Hz</span>
-            </div>
-          </div>
-          <div class="orin-hpf-ctrl">
-            <button type="button" class="orin-step-btn" id="orinHpfDecL">−</button>
-            <input id="orinHpfSliderL" class="orin-hpf-slider" type="range" min="0" max="${hpfMax}" step="1" value="${hpfL}">
-            <button type="button" class="orin-step-btn" id="orinHpfIncL">+</button>
-          </div>
-          <div id="orinHpfDescL" style="font-size:11.5px;color:#a8a29e;margin-top:8px"></div>
-        </div>
-
-        <div class="orin-hpf-card">
-          <div class="orin-hpf-top">
-            <span style="font-size:14px;font-weight:700;color:#4ade80">Kênh R (Phải)</span>
-            <div style="display:flex;align-items:center;gap:5px">
-              <input id="orinHpfNumR" class="orin-hpf-num" type="number" min="0" max="2000" value="${hpfR}">
-              <span style="font-size:12px;color:#a8a29e">Hz</span>
-            </div>
-          </div>
-          <div class="orin-hpf-ctrl">
-            <button type="button" class="orin-step-btn" id="orinHpfDecR">−</button>
-            <input id="orinHpfSliderR" class="orin-hpf-slider" type="range" min="0" max="${hpfMax}" step="1" value="${hpfR}">
-            <button type="button" class="orin-step-btn" id="orinHpfIncR">+</button>
-          </div>
-          <div id="orinHpfDescR" style="font-size:11.5px;color:#a8a29e;margin-top:8px"></div>
-        </div>
-      </div>
-    `;
-
-    document.getElementById('orinHpfMaxInp').addEventListener('change', function(e) {
-      let m = Math.round(Number(e.target.value) || 250);
-      if (m < 20) m = 20;
-      if (m > 2000) m = 2000;
-      hpfMax = m;
-      e.target.value = String(m);
-      localStorage.setItem('orin_hpf_max', String(m));
-      document.getElementById('orinHpfMaxLbl').textContent = m + ' Hz';
-      document.getElementById('orinHpfSliderL').max = String(m);
-      document.getElementById('orinHpfSliderR').max = String(m);
-      if (hpfL > m) applyHpfValue('L', m, true);
-      if (hpfR > m) applyHpfValue('R', m, true);
+  document.querySelectorAll('.nav-item').forEach(nav => {
+    nav.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      nav.classList.add('active');
+      const target = document.getElementById(nav.dataset.tab);
+      if (target) target.classList.add('active');
     });
+  });
 
-    document.getElementById('orinHpfSliderL').addEventListener('input', function(e) { applyHpfValue('L', e.target.value, false); });
-    document.getElementById('orinHpfSliderL').addEventListener('change', function(e) { applyHpfValue('L', e.target.value, true); });
-    document.getElementById('orinHpfNumL').addEventListener('change', function(e) { applyHpfValue('L', e.target.value, true); });
-    document.getElementById('orinHpfDecL').addEventListener('click', function() { applyHpfValue('L', hpfL - 1, true); });
-    document.getElementById('orinHpfIncL').addEventListener('click', function() { applyHpfValue('L', hpfL + 1, true); });
+  /* 6. Vòng lặp hiển thị OUT L / OUT R từ phần cứng thật */
+  function renderVuLoop() {
+    const aL = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.l || 0) : 0;
+    const aR = window.ORIN_CONNECTED ? (window.ORIN_REAL_VU.r || 0) : 0;
+    const dbL = aL > 0.0001 ? Math.max(-60, 20 * Math.log10(aL)) : -60;
+    const dbR = aR > 0.0001 ? Math.max(-60, 20 * Math.log10(aR)) : -60;
+    const pL = aL > 0.0001 ? Math.min(100, Math.max(0, ((dbL + 60) / 60) * 100)) : 0;
+    const pR = aR > 0.0001 ? Math.min(100, Math.max(0, ((dbR + 60) / 60) * 100)) : 0;
 
-    document.getElementById('orinHpfSliderR').addEventListener('input', function(e) { applyHpfValue('R', e.target.value, false); });
-    document.getElementById('orinHpfSliderR').addEventListener('change', function(e) { applyHpfValue('R', e.target.value, true); });
-    document.getElementById('orinHpfNumR').addEventListener('change', function(e) { applyHpfValue('R', e.target.value, true); });
-    document.getElementById('orinHpfDecR').addEventListener('click', function() { applyHpfValue('R', hpfR - 1, true); });
-    document.getElementById('orinHpfIncR').addEventListener('click', function() { applyHpfValue('R', hpfR + 1, true); });
-
-    applyHpfValue('L', hpfL, false);
-    applyHpfValue('R', hpfR, false);
+    document.getElementById('vuFillL').style.width = pL.toFixed(1) + '%';
+    document.getElementById('vuFillR').style.width = pR.toFixed(1) + '%';
+    document.getElementById('vuDbL').textContent = aL > 0.0001 ? (dbL.toFixed(1) + ' dB') : '-∞ dB';
+    document.getElementById('vuDbR').textContent = aR > 0.0001 ? (dbR.toFixed(1) + ' dB') : '-∞ dB';
+    requestAnimationFrame(renderVuLoop);
   }
 
-  function clearFakeLogs() {
-    document.querySelectorAll('div').forEach(function(el) {
-      if (el.children.length === 0 && (el.textContent.includes('#105') || el.textContent.includes('#104') || el.textContent.includes('#103'))) {
-        const card = el.closest('div[style], div[class]');
-        if (card && card.parentElement && card.textContent.length < 220) card.remove();
-      }
-    });
-  }
-
-  function initOrinHardwareGate() {
-    document.body.classList.add('orin-locked');
-    if (!document.getElementById('orinHwGate')) {
-      const gate = document.createElement('div');
-      gate.id = 'orinHwGate';
-      gate.innerHTML = `
-        <div class="gate-row">
-          <div class="gate-info">
-            <span class="gate-title" id="orinGateTitle">Khóa chờ mạch Orin ESP32-S3</span>
-            <span class="gate-sub" id="orinGateSub">Chỉ đồng bộ phần cứng thật • Đã tắt giả lập</span>
-          </div>
-          <div class="gate-actions">
-            <button id="orinOtaTriggerBtn" class="orin-pill-btn secondary" type="button" style="display:none">OTA</button>
-            <button id="orinHwBtn" class="orin-pill-btn" type="button">Kết nối S3</button>
-          </div>
-        </div>
-        <div id="orinOtaBox">
-          <span>Wi-Fi <b>Orin-DSP-OTA</b> (MK: <b>12345678</b>)</span>
-          <a href="http://192.168.4.1" class="orin-pill-btn" style="text-decoration:none">Mở 192.168.4.1</a>
-        </div>
-      `;
-      const firstBlock = document.body.firstElementChild;
-      if (firstBlock && firstBlock.nextSibling) document.body.insertBefore(gate, firstBlock.nextSibling);
-      else document.body.prepend(gate);
-
-      document.getElementById('orinHwBtn').addEventListener('click', function() {
-        if (window.OrinBle) {
-          if (window.ORIN_CONNECTED) window.OrinBle.disconnectBle();
-          else window.OrinBle.startBleConnect();
-        }
-      });
-
-      document.getElementById('orinOtaTriggerBtn').addEventListener('click', function() {
-        if (window.ORIN_CONNECTED && window.OrinBle) {
-          window.OrinBle.sendBleCommand('OTA_START');
-          const box = document.getElementById('orinOtaBox');
-          if (box) box.style.display = 'flex';
-        }
-      });
-    }
-
-    buildVisualOutputMeters();
-    upgradeBassCutTab();
-    clearFakeLogs();
-    requestAnimationFrame(renderVuFrame);
-
-    document.addEventListener('input', function(e) {
-      const t = e.target;
-      if (t && t.tagName === 'INPUT' && !t.id.startsWith('orinHpf')) {
-        sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, false);
-      }
-    }, true);
-
-    document.addEventListener('change', function(e) {
-      const t = e.target;
-      if (t && t.tagName === 'INPUT' && !t.id.startsWith('orinHpf')) {
-        sendThrottledCmd('SET:' + (t.id || t.name || 'val') + '=' + t.value, true);
-      }
-    }, true);
-
-    document.addEventListener('click', function(e) {
-      if (!window.ORIN_CONNECTED || !window.OrinBle) return;
-      const btn = e.target.closest('button');
-      if (btn && !btn.id.startsWith('orin')) {
-        const txt = (btn.id || btn.textContent || '').trim().slice(0, 28);
-        if (txt) window.OrinBle.sendBleCommand('CMD:' + txt);
-      }
-    }, true);
-
-    setTimeout(function() {
-      if (window.OrinBle) window.OrinBle.startBleConnect();
-    }, 500);
-  }
-
+  /* 7. Callback BLE từ MainActivity.java */
   window.onOrinBleState = function(connected, msg) {
     window.ORIN_CONNECTED = !!connected;
     const title = document.getElementById('orinGateTitle');
     const sub = document.getElementById('orinGateSub');
     const btn = document.getElementById('orinHwBtn');
-    const otaBtn = document.getElementById('orinOtaTriggerBtn');
+    const dot = document.getElementById('connDot');
     const tele = document.getElementById('teleText');
+
     if (connected) {
       document.body.classList.remove('orin-locked');
-      if (title) title.textContent = 'Đã khóa 1-1: Orin ESP32-S3';
-      if (sub) sub.textContent = msg || 'Đồng bộ DSP thời gian thực đang chạy';
-      if (btn) { btn.textContent = 'Ngắt S3'; btn.classList.add('secondary'); }
-      if (otaBtn) otaBtn.style.display = 'inline-block';
+      title.textContent = 'Đã khóa 1-1: Orin ESP32-S3';
+      sub.textContent = msg || 'Đồng bộ phần cứng thời gian thực';
+      btn.textContent = 'Ngắt S3';
+      btn.classList.add('ghost');
+      dot.classList.add('on');
     } else {
       document.body.classList.add('orin-locked');
       window.ORIN_REAL_VU = { l: 0, r: 0 };
-      if (title) title.textContent = 'Khóa chờ mạch Orin ESP32-S3';
-      if (sub) sub.textContent = msg || 'Chưa kết nối mạch Orin-Acoustic-DSP';
-      if (btn) { btn.textContent = 'Kết nối S3'; btn.classList.remove('secondary'); }
-      if (otaBtn) otaBtn.style.display = 'none';
-      if (tele) tele.textContent = 'Chưa kết nối mạch • DSP --% • --°C';
+      title.textContent = 'Khóa chờ mạch Orin ESP32-S3';
+      sub.textContent = msg || 'Chưa kết nối phần cứng';
+      btn.textContent = 'Kết nối S3';
+      btn.classList.remove('ghost');
+      dot.classList.remove('on');
+      tele.textContent = 'Chưa kết nối mạch • DSP --% • --°C';
     }
+    if (msg) addRealLog(msg);
   };
 
   window.onOrinBlePacket = function(line) {
     if (!line) return;
-    const tele = document.getElementById('teleText');
-    const sub = document.getElementById('orinGateSub');
     if (line.startsWith('OTA_READY')) {
-      const box = document.getElementById('orinOtaBox');
-      if (box) box.style.display = 'flex';
-      if (sub) sub.textContent = 'Mạch đã bật Wi-Fi Orin-DSP-OTA (192.168.4.1)';
+      document.getElementById('orinOtaBox').style.display = 'flex';
+      addRealLog('Mạch sẵn sàng OTA tại Wi-Fi Orin-DSP-OTA (192.168.4.1)');
       return;
     }
     if (line.startsWith('ORIN_OK') || line.startsWith('TELE|')) {
@@ -2972,12 +1146,14 @@
       const mMute = line.match(/MUTE:([01])/);
       const mVu   = line.match(/VU:([0-9.]+),([0-9.]+)/);
       if (mVu) window.ORIN_REAL_VU = { l: parseFloat(mVu[1]), r: parseFloat(mVu[2]) };
-      if (tele) {
-        const fmt  = mFmt ? mFmt[1] : 'BLE 5.0';
-        const load = mLoad ? ('DSP ' + mLoad[1] + '%') : 'DSP --%';
-        const temp = mTemp ? (mTemp[1] + '°C') : '--°C';
-        const mute = (mMute && mMute[1] === '1') ? ' • XSMT MUTE' : '';
-        tele.textContent = fmt + ' • ' + load + ' • ' + temp + mute;
+
+      const fmt  = mFmt ? mFmt[1] : 'BLE 5.0';
+      const load = mLoad ? ('DSP ' + mLoad[1] + '%') : 'DSP --%';
+      const temp = mTemp ? (mTemp[1] + '°C') : '--°C';
+      const mute = (mMute && mMute[1] === '1') ? ' • XSMT MUTE' : '';
+      document.getElementById('teleText').textContent = `${fmt} • ${load} • ${temp}${mute}`;
+      if (mFmt && mFmt[1] !== 'WAIT') {
+        document.getElementById('audioFmtMeta').textContent = `I2S ${mFmt[1]} • ESP32-S3 DSP`;
       }
       return;
     }
@@ -2987,18 +1163,45 @@
         const kv = parts[i].split(':');
         if (kv.length === 2) st[kv[0]] = kv[1];
       }
-      window.ORIN_HW_STATE = st;
-      if (st.HPFL !== undefined) applyHpfValue('L', Number(st.HPFL), false);
-      if (st.HPFR !== undefined) applyHpfValue('R', Number(st.HPFR), false);
-      if (st.EQ) window.ORIN_HW_STATE.eqGains = st.EQ.split(',').map(Number);
-      window.dispatchEvent(new CustomEvent('orin-hw-state', { detail: window.ORIN_HW_STATE }));
+      if (st.BYPASS !== undefined) {
+        trueBypass = st.BYPASS === '1';
+        document.getElementById('btnBypass').classList.toggle('active-bypass', trueBypass);
+      }
+      if (st.HPFL !== undefined) setHpf('L', Number(st.HPFL), false);
+      if (st.HPFR !== undefined) setHpf('R', Number(st.HPFR), false);
+      if (st.WIDTH !== undefined) setWidth(Number(st.WIDTH), false);
+      if (st.DBASS !== undefined) setBass(Number(st.DBASS), false);
+      if (st.TRANS !== undefined) setTrans(Number(st.TRANS), false);
+      if (st.EQ) {
+        const arr = st.EQ.split(',').map(Number);
+        for (let i = 0; i < Math.min(30, arr.length); i++) {
+          if (!Number.isNaN(arr[i])) {
+            bands[i].gain = arr[i];
+            refreshEqTile(i);
+          }
+        }
+        selectBand(selectedBand);
+      }
+      addRealLog('Đã đồng bộ trạng thái từ NVS ESP32-S3');
     }
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initOrinHardwareGate);
-  else initOrinHardwareGate();
+  buildEqGrid();
+  selectBand(selectedBand);
+  drawHpfChart();
+  renderVuLoop();
+  addRealLog('Ứng dụng khởi động — Chờ kết nối ESP32-S3');
+
+  setTimeout(() => {
+    if (window.OrinBle) window.OrinBle.startBleConnect();
+  }, 500);
 })();
 </script>
-<!-- ORIN_S3_SYNC_END -->
 </body>
-</html>
+</html>'''
+
+with open(html_path, "w", encoding="utf-8") as f:
+    f.write(clean_html)
+print("[OK] Da tao moi toan bo index.html gon gang, khong gia lap")
+EOF
+python3 rebuild_clean_ui.py && rm -f rebuild_clean_ui.py && git add -A && git commit -m "Rebuild clean zero-simulation UI with 5x6 EQ grid, tap-to-locate chart, and Info tab" && git push
