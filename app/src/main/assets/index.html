@@ -846,7 +846,7 @@
     <div class="status-pill" onclick="openSheet('codecSheet')">
       <div class="status-left">
         <span class="live-dot" id="liveDot"></span>
-        <span id="teleText">BLE 5.0 • DSP 12% • 41°C</span>
+        <span id="teleText">Chưa kết nối mạch • DSP --% • --°C</span>
       </div>
       <div class="mini-vu-wrap">
         <div class="mini-vu-track"><div class="mini-vu-fill" id="vuL"></div></div>
@@ -2332,17 +2332,7 @@
 
     let p = 0;
     clearInterval(window._otaTmr);
-    window._otaTmr = setInterval(() => {
-      p += 12;
-      if (p >= 100) {
-        p = 100;
-        clearInterval(window._otaTmr);
-        document.getElementById('otaPct').textContent = 'Sẵn sàng nhận tệp .bin (Tự tắt Wi-Fi sau khi nạp)';
-      } else {
-        document.getElementById('otaPct').textContent = `Đang mở cổng nạp OTA... ${p}%`;
-      }
-      document.getElementById('otaBar').style.width = p + '%';
-    }, 180);
+    
   }
 
   function toggleTestSignal(sig, btn) {
@@ -2410,24 +2400,20 @@
     if (mode === 'LDAC') {
       document.getElementById('hdrCodec').textContent = 'LDAC 96kHz • 32-bit';
       document.getElementById('hdrSync').textContent = 'Đồng bộ 1:1';
-      document.getElementById('teleText').textContent = 'BLE 5.0 • DSP 12% • 41°C';
       dot.classList.remove('sleep');
       logs.unshift({ id: ++logs[0].id, time: "Vừa xong", chip: "BT", level: "INFO", msg: "UART Handshake: LDAC 96kHz/32-bit (64 BCK/WS)" });
     } else if (mode === 'AAC') {
       document.getElementById('hdrCodec').textContent = 'AAC 44.1kHz • 16-bit';
       document.getElementById('hdrSync').textContent = 'iPhone Chuẩn gốc';
-      document.getElementById('teleText').textContent = 'BLE 5.0 • DSP 6% • 38°C';
       dot.classList.remove('sleep');
       logs.unshift({ id: ++logs[0].id, time: "Vừa xong", chip: "BT", level: "INFO", msg: "UART Handshake: iPhone AAC 44.1kHz/16-bit (0% CPU dịch bit)" });
     } else if (mode === 'SBC') {
       document.getElementById('hdrCodec').textContent = 'SBC 48kHz • 16-bit';
       document.getElementById('hdrSync').textContent = 'Đồng bộ 1:1';
-      document.getElementById('teleText').textContent = 'BLE 5.0 • DSP 7% • 39°C';
       dot.classList.remove('sleep');
     } else {
       document.getElementById('hdrCodec').textContent = 'Tạm dừng • Auto-Mute';
       document.getElementById('hdrSync').textContent = 'DAC yên tĩnh 0 dB';
-      document.getElementById('teleText').textContent = 'BLE 5.0 • DSP Ngủ 0.5% • 36°C';
       dot.classList.add('sleep');
       logs.unshift({ id: ++logs[0].id, time: "Vừa xong", chip: "S3", level: "INFO", msg: "Im lặng > 1.5s: Khóa DAC Zero-Detect & ngắt xung I2S" });
     }
@@ -2448,37 +2434,7 @@
     updateSimple(sl, valId, suffix, plus);
   }
 
-  setInterval(() => {
-    const playing = codecMode !== 'PAUSE' || testSignal !== null;
-    for (let i = 0; i < 30; i++) {
-      let target = -62;
-      if (playing) {
-        if (testSignal === 'pink') {
-          target = -24 - i * 0.45 + (Math.random() - 0.5) * 6;
-        } else if (testSignal === 'sweep') {
-          const sweepIdx = Math.floor((Date.now() / 90) % 30);
-          target = Math.abs(i - sweepIdx) <= 1 ? -10 : -58;
-        } else {
-          const bassBoost = i < 8 ? 14 : (i < 18 ? 6 : -4);
-          target = -36 + bassBoost + Math.sin(Date.now() / 220 + i * 0.5) * 9 + (Math.random() - 0.5) * 7;
-        }
-      }
-      rtaBars[i] += (target - rtaBars[i]) * 0.32;
-    }
-
-    if (layers.waterfall) {
-      waterfallHistory.unshift([...rtaBars]);
-      if (waterfallHistory.length > 24) waterfallHistory.pop();
-    }
-
-    const vuLevel = playing ? (42 + Math.sin(Date.now() / 160) * 24 + Math.random() * 12) : 0;
-    document.getElementById('vuL').style.width = Math.max(0, Math.min(100, vuLevel)) + '%';
-    document.getElementById('vuR').style.width = Math.max(0, Math.min(100, vuLevel * 0.92)) + '%';
-
-    gonioPhase += 0.16;
-    if (document.getElementById('tab-eq').classList.contains('active') && (layers.rta || layers.waterfall)) drawPeq();
-    if (document.getElementById('tab-dyn').classList.contains('active')) drawGonio();
-  }, 75);
+  
 
   selectTheme(activeThemeId);
   selectBand(4);
@@ -2487,9 +2443,162 @@
   window.addEventListener('resize', () => {
     drawPeq(); drawXover(); drawSpace(); drawLimiter(); drawGonio();
   });
-  requestAnimationFrame(() => {
-    drawPeq(); drawXover(); drawSpace(); drawLimiter(); drawGonio();
-  });
+  
 </script>
+
+<style>
+  body.orin-locked .card,
+  body.orin-locked .eq-card,
+  body.orin-locked .panel,
+  body.orin-locked main > div:not(#orinHwGate) {
+    pointer-events: none !important;
+    opacity: 0.34 !important;
+    filter: grayscale(0.6);
+    transition: opacity 0.25s ease;
+  }
+  #orinHwGate {
+    margin: 10px 14px 6px 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(24, 22, 19, 0.96);
+    border: 1px solid rgba(212, 168, 83, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 9999;
+    position: relative;
+  }
+  #orinHwGate .gate-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  #orinHwGate .gate-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f3d08a;
+  }
+  #orinHwGate .gate-sub {
+    font-size: 11px;
+    color: #a8a29e;
+  }
+  #orinHwBtn {
+    background: linear-gradient(135deg, #d4a853, #b58932);
+    color: #141210;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #orinHwBtn.connected {
+    background: rgba(255,255,255,0.1);
+    color: #e7e5e4;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+</style>
+<script>
+(function() {
+  window.ORIN_CONNECTED = false;
+
+  function initOrinHardwareGate() {
+    document.body.classList.add('orin-locked');
+    if (document.getElementById('orinHwGate')) return;
+    const gate = document.createElement('div');
+    gate.id = 'orinHwGate';
+    gate.innerHTML = `
+      <div class="gate-info">
+        <span class="gate-title" id="orinGateTitle">Khóa chờ phần cứng Orin ESP32-S3</span>
+        <span class="gate-sub" id="orinGateSub">Đã tắt mọi giả lập • Chỉ nhận mạch Orin-Acoustic-DSP</span>
+      </div>
+      <button id="orinHwBtn" type="button">Kết nối mạch</button>
+    `;
+    const firstBlock = document.body.firstElementChild;
+    if (firstBlock && firstBlock.nextSibling) {
+      document.body.insertBefore(gate, firstBlock.nextSibling);
+    } else {
+      document.body.prepend(gate);
+    }
+
+    document.getElementById('orinHwBtn').addEventListener('click', function() {
+      if (window.OrinBle && typeof window.OrinBle.startBleConnect === 'function') {
+        if (window.ORIN_CONNECTED) {
+          window.OrinBle.disconnectBle();
+        } else {
+          window.OrinBle.startBleConnect();
+        }
+      }
+    });
+
+    document.addEventListener('input', function(e) {
+      if (!window.ORIN_CONNECTED || !window.OrinBle) return;
+      const t = e.target;
+      if (t && t.tagName === 'INPUT') {
+        const key = t.id || t.name || 'val';
+        window.OrinBle.sendBleCommand('SET:' + key + '=' + t.value);
+      }
+    }, true);
+
+    document.addEventListener('click', function(e) {
+      if (!window.ORIN_CONNECTED || !window.OrinBle) return;
+      const btn = e.target.closest('button');
+      if (btn && btn.id !== 'orinHwBtn') {
+        const txt = (btn.id || btn.textContent || '').trim().slice(0, 28);
+        if (txt) window.OrinBle.sendBleCommand('CMD:' + txt);
+      }
+    }, true);
+
+    setTimeout(function() {
+      if (window.OrinBle && typeof window.OrinBle.startBleConnect === 'function') {
+        window.OrinBle.startBleConnect();
+      }
+    }, 450);
+  }
+
+  window.onOrinBleState = function(connected, msg) {
+    window.ORIN_CONNECTED = !!connected;
+    const title = document.getElementById('orinGateTitle');
+    const sub = document.getElementById('orinGateSub');
+    const btn = document.getElementById('orinHwBtn');
+    const tele = document.getElementById('teleText');
+    if (connected) {
+      document.body.classList.remove('orin-locked');
+      if (title) title.textContent = 'Đã khóa đồng bộ 1-1 với mạch Orin';
+      if (sub) sub.textContent = msg || 'Kết nối BLE độc quyền đang hoạt động';
+      if (btn) { btn.textContent = 'Ngắt mạch'; btn.classList.add('connected'); }
+      if (tele) tele.textContent = 'BLE 5.0 • Đã kết nối mạch Orin';
+    } else {
+      document.body.classList.add('orin-locked');
+      if (title) title.textContent = 'Khóa chờ phần cứng Orin ESP32-S3';
+      if (sub) sub.textContent = msg || 'Chưa kết nối mạch Orin-Acoustic-DSP';
+      if (btn) { btn.textContent = 'Kết nối mạch'; btn.classList.remove('connected'); }
+      if (tele) tele.textContent = 'Chưa kết nối mạch • DSP --% • --°C';
+    }
+  };
+
+  window.onOrinBlePacket = function(line) {
+    if (!line) return;
+    const tele = document.getElementById('teleText');
+    if (line.startsWith('ORIN_OK') || line.startsWith('TELE:')) {
+      const mLoad = line.match(/LOAD:([0-9.]+)/);
+      const mTemp = line.match(/TEMP:([0-9.]+)/);
+      if (tele && (mLoad || mTemp)) {
+        const l = mLoad ? mLoad[1] + '%' : '--%';
+        const t = mTemp ? mTemp[1] + '°C' : '--°C';
+        tele.textContent = 'BLE 5.0 • DSP ' + l + ' • ' + t;
+      }
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initOrinHardwareGate);
+  } else {
+    initOrinHardwareGate();
+  }
+})();
+</script>
+
 </body>
 </html>

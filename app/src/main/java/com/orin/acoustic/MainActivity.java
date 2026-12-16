@@ -1,5 +1,32 @@
 package com.orin.acoustic;
 
+
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothGatt;
+import android.bluetooth.BluetoothGattCallback;
+import android.bluetooth.BluetoothGattCharacteristic;
+import android.bluetooth.BluetoothGattDescriptor;
+import android.bluetooth.BluetoothGattService;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothProfile;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ParcelUuid;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -25,6 +52,261 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
+    private static final UUID ORIN_SERVICE_UUID = UUID.fromString("4fafc201-1fb5-459e-8fcc-c5c9c331914b");
+    private static final UUID ORIN_RX_UUID      = UUID.fromString("beb5483e-36e1-4688-b7f5-ea07361b26a8");
+    private static final UUID ORIN_TX_UUID      = UUID.fromString("beb5483f-36e1-4688-b7f5-ea07361b26a8");
+    private static final UUID CCCD_UUID         = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
+    private static final int REQ_BLE_PERMS      = 9012;
+
+    private BluetoothGatt orinGatt;
+    private BluetoothGattCharacteristic orinRxChar;
+    private BluetoothLeScanner orinScanner;
+    private boolean isScanningOrin = false;
+    private boolean isOrinVerified = false;
+    private final Handler bleHandler = new Handler(Looper.getMainLooper());
+    private final StringBuilder rxBuffer = new StringBuilder();
+
+    private class OrinBleBridge {
+        @android.webkit.JavascriptInterface
+        public void startBleConnect() {
+            runOnUiThread(() -> ensurePermissionsAndScan());
+        }
+
+        @android.webkit.JavascriptInterface
+        public void disconnectBle() {
+            runOnUiThread(() -> {
+                stopOrinScan();
+                isOrinVerified = false;
+                if (orinGatt != null) {
+                    try { orinGatt.disconnect(); orinGatt.close(); } catch (Exception ignored) {}
+                    orinGatt = null;
+                }
+                notifyWebBleState(false, "Da ngat ket noi mach Orin");
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public void sendBleCommand(String cmd) {
+            if (isOrinVerified && cmd != null) {
+                writeRawToOrin(cmd.endsWith("
+") ? cmd : cmd + "
+");
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        public boolean isBleConnected() {
+            return isOrinVerified;
+        }
+    }
+
+    private void notifyWebBleState(final boolean connected, final String statusMsg) {
+        runOnUiThread(() -> {
+            if (webView != null) {
+                String safe = statusMsg.replace("\", "\\").replace("'", "\'");
+                webView.evaluateJavascript("if(window.onOrinBleState) window.onOrinBleState(" + connected + ", '" + safe + "');", null);
+            }
+        });
+    }
+
+    private void notifyWebBlePacket(final String line) {
+        runOnUiThread(() -> {
+            if (webView != null) {
+                String safe = line.replace("\", "\\").replace("'", "\'").replace("
+", "").replace("", "");
+                webView.evaluateJavascript("if(window.onOrinBlePacket) window.onOrinBlePacket('" + safe + "');", null);
+            }
+        });
+    }
+
+    private boolean hasBlePermissions() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        }
+        return true;
+    }
+
+    private void ensurePermissionsAndScan() {
+        if (!hasBlePermissions()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                requestPermissions(new String[]{
+                    Manifest.permission.BLUETOOTH_SCAN,
+                    Manifest.permission.BLUETOOTH_CONNECT
+                }, REQ_BLE_PERMS);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                requestPermissions(new String[]{
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                }, REQ_BLE_PERMS);
+            }
+        } else {
+            beginOrinBleScan();
+        }
+    }
+
+    private void beginOrinBleScan() {
+        try {
+            BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter adapter = (bm != null) ? bm.getAdapter() : null;
+            if (adapter == null || !adapter.isEnabled()) {
+                notifyWebBleState(false, "Vui long bat Bluetooth de ket noi mach Orin");
+                return;
+            }
+            if (orinGatt != null) {
+                try { orinGatt.disconnect(); orinGatt.close(); } catch (Exception ignored) {}
+                orinGatt = null;
+            }
+            isOrinVerified = false;
+            orinScanner = adapter.getBluetoothLeScanner();
+            if (orinScanner == null) {
+                notifyWebBleState(false, "Thiet bi khong ho tro BLE 5.0");
+                return;
+            }
+            List<ScanFilter> filters = new ArrayList<>();
+            filters.add(new ScanFilter.Builder().setServiceUuid(new ParcelUuid(ORIN_SERVICE_UUID)).build());
+            filters.add(new ScanFilter.Builder().setDeviceName("Orin-Acoustic-DSP").build());
+            ScanSettings settings = new ScanSettings.Builder()
+                .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+                .build();
+
+            isScanningOrin = true;
+            notifyWebBleState(false, "Dang tim mach Orin-Acoustic-DSP...");
+            orinScanner.startScan(filters, settings, orinScanCallback);
+
+            bleHandler.postDelayed(() -> {
+                if (isScanningOrin) {
+                    stopOrinScan();
+                    if (!isOrinVerified) {
+                        notifyWebBleState(false, "Khong tim thay mach Orin ESP32-S3");
+                    }
+                }
+            }, 12000);
+        } catch (SecurityException se) {
+            notifyWebBleState(false, "Chua cap quyen Bluetooth");
+        }
+    }
+
+    private void stopOrinScan() {
+        if (isScanningOrin && orinScanner != null) {
+            try { orinScanner.stopScan(orinScanCallback); } catch (Exception ignored) {}
+        }
+        isScanningOrin = false;
+    }
+
+    private final ScanCallback orinScanCallback = new ScanCallback() {
+        @Override
+        public void onScanResult(int callbackType, ScanResult result) {
+            if (!isScanningOrin || result == null || result.getDevice() == null) return;
+            stopOrinScan();
+            BluetoothDevice dev = result.getDevice();
+            notifyWebBleState(false, "Dang bat tay xac thuc mach...");
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    orinGatt = dev.connectGatt(MainActivity.this, false, orinGattCallback, BluetoothDevice.TRANSPORT_LE);
+                } else {
+                    orinGatt = dev.connectGatt(MainActivity.this, false, orinGattCallback);
+                }
+            } catch (SecurityException se) {
+                notifyWebBleState(false, "Loi ket noi GATT");
+            }
+        }
+    };
+
+    @SuppressWarnings("deprecation")
+    private final BluetoothGattCallback orinGattCallback = new BluetoothGattCallback() {
+        @Override
+        public void onConnectionStateChange(BluetoothGatt gatt, int status, int newState) {
+            if (newState == BluetoothProfile.STATE_CONNECTED) {
+                try {
+                    gatt.requestMtu(247);
+                    gatt.discoverServices();
+                } catch (SecurityException ignored) {}
+            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+                isOrinVerified = false;
+                orinRxChar = null;
+                notifyWebBleState(false, "Mat ket noi voi mach Orin");
+            }
+        }
+
+        @Override
+        public void onServicesDiscovered(BluetoothGatt gatt, int status) {
+            if (status != BluetoothGatt.GATT_SUCCESS) {
+                notifyWebBleState(false, "Loi doc dich vu BLE");
+                return;
+            }
+            BluetoothGattService svc = gatt.getService(ORIN_SERVICE_UUID);
+            if (svc == null) {
+                try { gatt.disconnect(); } catch (SecurityException ignored) {}
+                notifyWebBleState(false, "Thiet bi khong phai mach Orin");
+                return;
+            }
+            orinRxChar = svc.getCharacteristic(ORIN_RX_UUID);
+            BluetoothGattCharacteristic txChar = svc.getCharacteristic(ORIN_TX_UUID);
+            if (orinRxChar == null || txChar == null) {
+                try { gatt.disconnect(); } catch (SecurityException ignored) {}
+                notifyWebBleState(false, "Sai cau truc kenh DSP");
+                return;
+            }
+            try {
+                gatt.setCharacteristicNotification(txChar, true);
+                BluetoothGattDescriptor desc = txChar.getDescriptor(CCCD_UUID);
+                if (desc != null) {
+                    desc.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                    gatt.writeDescriptor(desc);
+                }
+            } catch (SecurityException ignored) {}
+
+            bleHandler.postDelayed(() -> writeRawToOrin("ORIN_HELLO
+"), 250);
+            bleHandler.postDelayed(() -> {
+                if (!isOrinVerified && orinGatt != null) {
+                    try { orinGatt.disconnect(); } catch (SecurityException ignored) {}
+                    notifyWebBleState(false, "Mach khong phan hoi ma ORIN_OK");
+                }
+            }, 3500);
+        }
+
+        @Override
+        public void onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
+            byte[] data = characteristic.getValue();
+            if (data == null) return;
+            rxBuffer.append(new String(data, StandardCharsets.UTF_8));
+            int idx;
+            while ((idx = rxBuffer.indexOf("
+")) != -1) {
+                String line = rxBuffer.substring(0, idx).trim();
+                rxBuffer.delete(0, idx + 1);
+                if (line.isEmpty()) continue;
+                if (line.startsWith("ORIN_OK")) {
+                    isOrinVerified = true;
+                    notifyWebBleState(true, "Da dong bo 1-1 voi mach Orin ESP32-S3");
+                    bleHandler.postDelayed(() -> writeRawToOrin("SYNC_ALL
+"), 150);
+                }
+                notifyWebBlePacket(line);
+            }
+        }
+    };
+
+    @SuppressWarnings("deprecation")
+    private void writeRawToOrin(String cmd) {
+        if (orinGatt == null || orinRxChar == null) return;
+        try {
+            orinRxChar.setValue(cmd.getBytes(StandardCharsets.UTF_8));
+            orinGatt.writeCharacteristic(orinRxChar);
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_BLE_PERMS && hasBlePermissions()) {
+            beginOrinBleScan();
+        }
+    }
+
     private WebView webView;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -52,6 +334,7 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
 
         webView.addJavascriptInterface(new OrinBridge(), "OrinAndroid");
+        webView.addJavascriptInterface(new OrinBleBridge(), "OrinBle");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
